@@ -416,7 +416,7 @@ td+td{text-align:right;font-weight:700;color:var(--blue-light)}
     <div id="lead"></div>
     <div class="grow">
       <b id="title">FAF Quiz</b>
-      <small id="sub">🟡 Connecting...</small>
+      <small id="sub">Student Portal</small>
     </div>
     <button class="ic" id="trBtn" aria-label="Translate" title="Translate">🌐</button>
     <button class="ic" id="calcBtn" aria-label="Calculator" title="Calculator">🧮</button>
@@ -550,7 +550,7 @@ td+td{text-align:right;font-weight:700;color:var(--blue-light)}
 /* ---------- CONFIG (Connected to FAF Quiz Firebase RTDB) ---------- */
 const FB_URL = 'https://faf-quiz-default-rtdb.firebaseio.com';
 // Optional Flask API base when deployed alongside faf_quiz_bot.py (for Bot Avatar sync & secured API)
-const BOT_API_BASE = '';
+const BOT_API_BASE = 'https://faf-test.onrender.com';
 const SUB = {
   eng:['English','📖'],math:['Maths','📐'],eco:['Economics','💹'],geo:['Geography','🌍'],
   phy:['Physics','⚛️'],bio:['Biology','🧬'],chem:['Chemistry','🧪'],cit:['Citizenship','⚖️'],
@@ -717,8 +717,19 @@ async function syncFirebase(){
         .slice(0, 15);
     }
     if (BOT_API_BASE) {
-      fetch(`${BOT_API_BASE}/api/bot-avatar`).then(r => r.ok ? r.json() : null).then(j => {
-        if (j && j.url) { botAvatarUrl = j.url; store.set('bot_avatar', j.url); renderHeaderLead(); }
+      const apiBase = BOT_API_BASE.replace(/\/+$/, '');
+      fetch(`${apiBase}/api/bot-avatar`).then(r => r.ok ? r.json() : null).then(j => {
+        if (j && j.url) {
+          botAvatarUrl = j.url.startsWith('http') ? j.url : `${apiBase}${j.url}`;
+          store.set('bot_avatar', botAvatarUrl);
+          renderHeaderLead();
+        }
+      }).catch(() => {});
+    } else {
+      fbGet('/bot_meta/avatar_url').then(u => {
+        if (typeof u === 'string' && u.startsWith('https://')) {
+          botAvatarUrl = u; store.set('bot_avatar', u); renderHeaderLead();
+        }
       }).catch(() => {});
     }
     fbStatus = 'connected';
@@ -731,7 +742,7 @@ async function syncFirebase(){
 function updateStatusSub(){
   const n = stack[stack.length - 1][0];
   $('#sub').textContent = n === 'home'
-    ? (fbStatus === 'connected' ? '🟢 Connected to Firebase' : fbStatus === 'offline' ? '⚪ Offline Mode' : '🟡 Connecting...')
+    ? (SCHOOLS[school] || 'Student Portal')
     : (SCHOOLS[school] || 'FAF Quiz');
 }
 function renderHeaderLead(){
@@ -833,7 +844,7 @@ const V = {
     if (S.loadingUnits) return [sub(S.sub), skeletonHTML()];
     if (!S.units || !S.units.length) {
       return [sub(S.sub), card(fbStatus === 'offline'
-        ? '⚪ Offline — connect to the internet to load real units from Firebase.'
+        ? '⚪ Offline — connect to the internet to load quiz units.'
         : '⏳ No units have been released for this subject yet.')];
     }
     return [sub(S.sub), list(S.units.map((u, i) => B(`📖 ${esc(u.title)} (${u.questions.length} Qs)`, 'upick|' + i)))];
