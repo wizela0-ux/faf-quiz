@@ -145,7 +145,7 @@ header small{display:block;color:var(--blue-light);font-size:11px;font-weight:60
 }
 
 /* Cosmic Glass Cards & Buttons */
-main{flex:1;animation:fadeSlide .24s cubic-bezier(.22,1,.36,1) both}
+main{flex:1;display:flex;flex-direction:column;animation:fadeSlide .24s cubic-bezier(.22,1,.36,1) both}
 .card{
   background:var(--card);
   backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
@@ -191,8 +191,63 @@ button.b:active,a.b:active{transform:scale(.97)}
   background:var(--card-strong)!important;color:var(--tx)!important;
   border:1px solid var(--line)!important;box-shadow:var(--shadow)!important;
 }
-.home-stack .row{margin-bottom:14px}
-.home-stack button.b{min-height:60px;padding:18px 14px}
+.home-stack{display:flex;flex-direction:column;gap:12px;flex:1;min-height:calc(100vh - 210px)}
+.resume-slot{display:flex;flex-direction:column;gap:10px}
+.menu-grid{
+  display:grid;grid-template-columns:repeat(2,1fr);gap:12px;flex:1;
+  grid-auto-rows:minmax(108px,1fr);
+}
+button.tile{
+  position:relative;overflow:hidden;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  width:100%;height:100%;min-height:108px;padding:16px 12px;
+  border:1px solid rgba(125,211,252,0.34);border-radius:22px;
+  background:linear-gradient(155deg,rgba(14,116,144,0.34),rgba(13,26,54,0.82) 55%,rgba(37,99,235,0.28));
+  color:var(--tx);font:inherit;text-align:center;cursor:pointer;
+  box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,0.12);
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  transition:transform .16s cubic-bezier(.22,1,.36,1),border-color .2s,box-shadow .2s;
+}
+button.tile::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(135deg,rgba(255,255,255,0.11),transparent 46%);
+}
+button.tile:hover{transform:translateY(-2px);border-color:var(--line-bright);box-shadow:0 16px 32px rgba(14,165,233,0.26)}
+button.tile:active{transform:scale(.965)}
+button.tile.t-green{
+  background:linear-gradient(155deg,rgba(5,150,105,0.34),rgba(10,28,44,0.84) 55%,rgba(14,165,233,0.22));
+  border-color:rgba(52,211,153,0.40);
+}
+button.tile.t-indigo{
+  background:linear-gradient(155deg,rgba(79,70,229,0.34),rgba(13,24,52,0.84) 55%,rgba(14,165,233,0.24));
+  border-color:rgba(129,140,248,0.42);
+}
+button.tile.span2{
+  grid-column:1 / -1;flex-direction:row;min-height:68px;padding:14px 18px;
+  justify-content:center;gap:12px;
+}
+.tile-ic{
+  width:46px;height:46px;border-radius:15px;font-size:23px;flex:none;
+  display:grid;place-items:center;
+  background:rgba(56,189,248,0.14);border:1px solid rgba(125,211,252,0.28);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.16);
+}
+button.tile.t-green .tile-ic{background:rgba(52,211,153,0.14);border-color:rgba(52,211,153,0.34)}
+button.tile.t-indigo .tile-ic{background:rgba(129,140,248,0.16);border-color:rgba(129,140,248,0.34)}
+.tile-title{font-size:15.5px;font-weight:800;line-height:1.2;letter-spacing:-0.01em}
+.tile-sub{font-size:11.5px;color:var(--mut);font-weight:600;line-height:1.2}
+button.tile.span2 .tile-text{text-align:left}
+button.tile.span2 .tile-ic{width:40px;height:40px;font-size:20px}
+:root[data-theme=light] button.tile{
+  background:rgba(255,255,255,0.92);border-color:rgba(3,105,161,0.16);color:#0F172A;
+  box-shadow:0 8px 20px rgba(15,23,42,0.06);
+}
+:root[data-theme=light] button.tile.t-green{border-color:rgba(4,120,87,0.22);background:linear-gradient(155deg,#ECFDF5,#FFFFFF)}
+:root[data-theme=light] button.tile.t-indigo{border-color:rgba(79,70,229,0.20);background:linear-gradient(155deg,#EEF2FF,#FFFFFF)}
+:root[data-theme=light] .tile-ic{background:rgba(3,105,161,0.08);border-color:rgba(3,105,161,0.18)}
+:root[data-theme=light] button.tile.t-green .tile-ic{background:rgba(4,120,87,0.09);border-color:rgba(4,120,87,0.20)}
+:root[data-theme=light] button.tile.t-indigo .tile-ic{background:rgba(79,70,229,0.09);border-color:rgba(79,70,229,0.20)}
+.home-stack button.b{min-height:54px;padding:14px 14px}
 
 :root[data-theme=light] button.b,:root[data-theme=light] a.b{
   background:linear-gradient(135deg,#0369A1,#0284C7);
@@ -312,14 +367,26 @@ td+td{text-align:right;font-weight:700;color:var(--blue-light)}
 :root[data-theme=light] .calc-scr{background:#F1F5F9}
 .calc-expr{font-size:12.5px;color:var(--mut);min-height:17px;word-break:break-all}
 .calc-val{font-size:24px;font-weight:800;color:var(--blue-light);word-break:break-all}
-.calc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.cbtn{
-  border:1px solid var(--line);border-radius:12px;padding:12px 4px;cursor:pointer;
-  background:var(--soft);color:var(--tx);font:700 14px inherit;
+.calc-hist{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px;min-height:24px}
+.calc-chip{
+  flex:none;font-size:11px;font-weight:700;padding:4px 9px;border-radius:99px;
+  border:1px solid var(--line);background:var(--soft);color:var(--blue-light);cursor:pointer;white-space:nowrap;
 }
+.calc-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.cbtn{
+  border:1px solid var(--line);border-radius:12px;padding:11px 2px;cursor:pointer;
+  background:var(--soft);color:var(--tx);font:700 13.5px inherit;
+  transition:transform .12s,border-color .15s;
+}
+.cbtn:active{transform:scale(.94)}
+.cbtn.fn{background:rgba(14,165,233,0.14);color:var(--blue-light);font-size:12.5px}
+.cbtn.fn.active{background:rgba(14,165,233,0.34);border-color:var(--line-bright);color:#fff}
 .cbtn.op{background:rgba(99,102,241,0.24);color:var(--tx)}
-.cbtn.eq{background:linear-gradient(135deg,#0284C7,#38BDF8);color:#fff;border-color:transparent}
+.cbtn.eq{background:linear-gradient(135deg,#0284C7,#38BDF8);color:#fff;border-color:transparent;grid-column:span 2}
 .cbtn.cl{background:rgba(244,63,94,0.22);color:#FB7185}
+.cbtn.num{background:var(--card-strong);font-size:15px}
+.tr-actions{display:flex;gap:8px;margin-top:9px}
+.tr-actions button{flex:1;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--tx);font:700 13px inherit;cursor:pointer}
 
 /* Toast */
 #toast{
@@ -390,41 +457,64 @@ td+td{text-align:right;font-weight:700;color:var(--blue-light)}
   </div>
 </div>
 
-<!-- Custom Cosmic Calculator Sheet -->
+<!-- Custom Cosmic Scientific Calculator Sheet -->
 <div class="sheet-bg" id="calcSheet">
-  <div class="sheet">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-      <b style="font-size:15.5px">🧮 Cosmic Calculator</b>
+  <div class="sheet" style="max-height:90vh">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <b style="font-size:15.5px">🧮 Scientific Calculator</b>
       <button class="ic" style="width:32px;height:32px" id="calcClose">✕</button>
     </div>
+    <div class="calc-hist" id="calcHist"></div>
     <div class="calc-scr">
       <div class="calc-expr" id="calcExpr"></div>
       <div class="calc-val" id="calcVal">0</div>
     </div>
     <div class="calc-grid" id="calcGrid">
-      <button class="cbtn op" data-c="sin">sin</button>
-      <button class="cbtn op" data-c="cos">cos</button>
-      <button class="cbtn op" data-c="log">log</button>
-      <button class="cbtn op" data-c="sqrt">√</button>
-      <button class="cbtn cl" data-c="C">C</button>
+      <button class="cbtn fn active" id="degBtn" data-c="MODE">DEG</button>
+      <button class="cbtn fn" id="invBtn" data-c="INV">2nd</button>
+      <button class="cbtn fn" data-c="ANS">Ans</button>
       <button class="cbtn op" data-c="DEL">⌫</button>
-      <button class="cbtn op" data-c="^">^</button>
+      <button class="cbtn cl" data-c="C">AC</button>
+
+      <button class="cbtn fn" data-c="sin" data-lbl1="sin" data-lbl2="sin⁻¹">sin</button>
+      <button class="cbtn fn" data-c="cos" data-lbl1="cos" data-lbl2="cos⁻¹">cos</button>
+      <button class="cbtn fn" data-c="tan" data-lbl1="tan" data-lbl2="tan⁻¹">tan</button>
+      <button class="cbtn fn" data-c="log" data-lbl1="log" data-lbl2="10ˣ">log</button>
+      <button class="cbtn fn" data-c="ln" data-lbl1="ln" data-lbl2="eˣ">ln</button>
+
+      <button class="cbtn fn" data-c="sq" data-lbl1="x²" data-lbl2="x³">x²</button>
+      <button class="cbtn fn" data-c="^">xʸ</button>
+      <button class="cbtn fn" data-c="sqrt">√</button>
+      <button class="cbtn fn" data-c="(">(</button>
+      <button class="cbtn fn" data-c=")">)</button>
+
+      <button class="cbtn fn" data-c="pi">π</button>
+      <button class="cbtn fn" data-c="e">e</button>
+      <button class="cbtn fn" data-c="recip">1/x</button>
+      <button class="cbtn fn" data-c="fact">n!</button>
+      <button class="cbtn fn" data-c="%">%</button>
+
+      <button class="cbtn num" data-c="7">7</button>
+      <button class="cbtn num" data-c="8">8</button>
+      <button class="cbtn num" data-c="9">9</button>
+      <button class="cbtn fn" data-c="abs">|x|</button>
       <button class="cbtn op" data-c="/">÷</button>
-      <button class="cbtn" data-c="7">7</button>
-      <button class="cbtn" data-c="8">8</button>
-      <button class="cbtn" data-c="9">9</button>
+
+      <button class="cbtn num" data-c="4">4</button>
+      <button class="cbtn num" data-c="5">5</button>
+      <button class="cbtn num" data-c="6">6</button>
+      <button class="cbtn fn" data-c="E">×10ˣ</button>
       <button class="cbtn op" data-c="*">×</button>
-      <button class="cbtn" data-c="4">4</button>
-      <button class="cbtn" data-c="5">5</button>
-      <button class="cbtn" data-c="6">6</button>
+
+      <button class="cbtn num" data-c="1">1</button>
+      <button class="cbtn num" data-c="2">2</button>
+      <button class="cbtn num" data-c="3">3</button>
       <button class="cbtn op" data-c="-">−</button>
-      <button class="cbtn" data-c="1">1</button>
-      <button class="cbtn" data-c="2">2</button>
-      <button class="cbtn" data-c="3">3</button>
       <button class="cbtn op" data-c="+">+</button>
-      <button class="cbtn" data-c="0">0</button>
-      <button class="cbtn" data-c=".">.</button>
-      <button class="cbtn op" data-c="pi">π</button>
+
+      <button class="cbtn num" data-c="0">0</button>
+      <button class="cbtn num" data-c=".">.</button>
+      <button class="cbtn fn" data-c="COPY">📋</button>
       <button class="cbtn eq" data-c="=">=</button>
     </div>
   </div>
@@ -444,7 +534,11 @@ td+td{text-align:right;font-weight:700;color:var(--blue-light)}
       <button class="b q" data-tl="ar">العربية</button>
       <button class="b q" data-tl="en">English</button>
     </div>
-    <div id="trOut" class="card" style="margin:0;min-height:56px;font-size:14px">Choose a language above to translate.</div>
+    <div id="trOut" class="card" style="margin:0;min-height:60px;font-size:14.5px;user-select:text">Choose a language above to translate.</div>
+    <div class="tr-actions">
+      <button id="trCopyRes">📋 Copy Result</button>
+      <button id="trClear">🗑 Clear</button>
+    </div>
   </div>
 </div>
 
@@ -699,21 +793,27 @@ async function fetchUnits(bankId, g, st, subj){
 /* ---------- VIEWS (100% Student-Only) ---------- */
 const V = {
   home(){
+    const tile = (icon, title, subTxt, act, cls='') =>
+      `<button class="tile ${cls}" data-a="${act}">` +
+      `<div class="tile-ic">${icon}</div>` +
+      `<div class="tile-text"><div class="tile-title">${title}</div><div class="tile-sub">${subTxt}</div></div>` +
+      `</button>`;
     let h = '<div class="home-stack">';
-    if (quiz) h += list([B('▶️ Resume Active Quiz', 'nav|q', 'g')]);
-    if (mock) h += list([B('⏱️ Resume Active Mock Exam', 'nav|mq', 'g')]);
-    h += list([
-      B('📚 Quiz', 'tab|quiz'),
-      B('⏱️ Entrance Mock Exam', 'nav|mock'),
-      B('📝 Registration', 'nav|reg', 'g')
-    ]);
-    h += pairs([
-      B('📊 Result', 'tab|result', 'g'),
-      B('👤 My Account', 'tab|account'),
-      B('💬 Support', 'nav|support'),
-      B('ℹ️ About Us', 'nav|about')
-    ]);
-    h += '</div>';
+    if (quiz || mock) {
+      h += '<div class="resume-slot">';
+      if (quiz) h += B('▶️ Resume Active Quiz', 'nav|q', 'g');
+      if (mock) h += B('⏱️ Resume Active Mock Exam', 'nav|mq', 'g');
+      h += '</div>';
+    }
+    h += '<div class="menu-grid">';
+    h += tile('📚', 'Quiz', 'Practice by unit', 'tab|quiz', 't-indigo');
+    h += tile('⏱️', 'Entrance Mock', 'Timed exam', 'nav|mock', '');
+    h += tile('📝', 'Registration', 'School & fee form', 'nav|reg', 't-green');
+    h += tile('📊', 'Result', 'Scores & ranking', 'tab|result', 't-green');
+    h += tile('👤', 'My Account', 'Profile & ID', 'tab|account', '');
+    h += tile('💬', 'Support', 'Help & contact', 'nav|support', 't-indigo');
+    h += tile('ℹ️', 'About Us', 'FAF Quiz Bot • Mission & Info', 'nav|about', 'span2');
+    h += '</div></div>';
     return ['FAF Quiz', h];
   },
   quiz(){
@@ -1039,52 +1139,149 @@ function render(){
   if (tg) { stack.length > 1 ? tg.BackButton.show() : tg.BackButton.hide(); }
 }
 
-/* ---------- CUSTOM CALCULATOR ---------- */
-let cBuf = '';
-$('#calcBtn').onclick = () => $('#calcSheet').classList.add('open');
+/* ---------- SCIENTIFIC COSMIC CALCULATOR ---------- */
+let cBuf = '', cAns = '0', cDeg = true, cInv = false, cHist = store.get('calc_hist', []);
+function _fact(n){
+  if (!Number.isFinite(n) || n < 0 || Math.floor(n) !== n || n > 170) throw new Error('fact');
+  let r = 1; for (let i = 2; i <= n; i++) r *= i; return r;
+}
+function renderCalcHist(){
+  const box = $('#calcHist');
+  if (!box) return;
+  box.innerHTML = cHist.slice(0, 6).map(h =>
+    `<button class="calc-chip" data-ch="${esc(h.res)}">${esc(h.expr)} = ${esc(h.res)}</button>`
+  ).join('');
+}
+function updateInvLabels(){
+  $('#invBtn').classList.toggle('active', cInv);
+  document.querySelectorAll('#calcGrid [data-lbl1]').forEach(el => {
+    el.textContent = cInv ? el.dataset.lbl2 : el.dataset.lbl1;
+  });
+}
+function evalSci(raw){
+  let ex = raw
+    .replaceAll('Ans', `(${cAns})`)
+    .replaceAll('π', 'Math.PI')
+    .replaceAll('pi', 'Math.PI')
+    .replace(/(?<![a-zA-Z])e(?![a-zA-Z0-9])/g, 'Math.E')
+    .replace(/(\d+(?:\.\d+)?)%/g, '($1/100)')
+    .replace(/asin\(/g, cDeg ? '((180/Math.PI)*Math.asin(' : 'Math.asin(')
+    .replace(/acos\(/g, cDeg ? '((180/Math.PI)*Math.acos(' : 'Math.acos(')
+    .replace(/atan\(/g, cDeg ? '((180/Math.PI)*Math.atan(' : 'Math.atan(')
+    .replace(/(?<![a-zA-Z])sin\(/g, cDeg ? 'Math.sin((Math.PI/180)*' : 'Math.sin(')
+    .replace(/(?<![a-zA-Z])cos\(/g, cDeg ? 'Math.cos((Math.PI/180)*' : 'Math.cos(')
+    .replace(/(?<![a-zA-Z])tan\(/g, cDeg ? 'Math.tan((Math.PI/180)*' : 'Math.tan(')
+    .replace(/log\(/g, 'Math.log10(')
+    .replace(/ln\(/g, 'Math.log(')
+    .replace(/sqrt\(/g, 'Math.sqrt(')
+    .replace(/abs\(/g, 'Math.abs(')
+    .replace(/fact\(/g, '_fact(')
+    .replace(/\^/g, '**');
+  const op = (ex.match(/\(/g)||[]).length, cl = (ex.match(/\)/g)||[]).length;
+  if (op > cl) ex += ')'.repeat(op - cl);
+  const r = Function('_fact', '"use strict";return(' + ex + ')')(_fact);
+  if (typeof r !== 'number' || !Number.isFinite(r)) throw new Error('NaN');
+  return r;
+}
+renderCalcHist();
+$('#calcBtn').onclick = () => { renderCalcHist(); $('#calcSheet').classList.add('open'); };
 $('#calcClose').onclick = () => $('#calcSheet').classList.remove('open');
 $('#calcSheet').onclick = e => { if (e.target === $('#calcSheet')) $('#calcSheet').classList.remove('open'); };
+$('#calcHist').onclick = e => {
+  const ch = e.target.closest('[data-ch]'); if (!ch) return;
+  cBuf += ch.dataset.ch; $('#calcExpr').textContent = cBuf;
+};
 $('#calcGrid').onclick = e => {
   const b = e.target.closest('[data-c]'); if (!b) return;
   const k = b.dataset.c;
+  if (k === 'MODE') {
+    cDeg = !cDeg; $('#degBtn').textContent = cDeg ? 'DEG' : 'RAD';
+    $('#degBtn').classList.toggle('active', cDeg); return;
+  }
+  if (k === 'INV') { cInv = !cInv; updateInvLabels(); return; }
+  if (k === 'COPY') { copyText($('#calcVal').textContent || '0', 'result'); return; }
   if (k === 'C') { cBuf = ''; $('#calcExpr').textContent = ''; $('#calcVal').textContent = '0'; return; }
   if (k === 'DEL') { cBuf = cBuf.slice(0, -1); $('#calcExpr').textContent = cBuf; return; }
   if (k === '=') {
+    if (!cBuf.trim()) return;
     try {
-      let ex = cBuf.replaceAll('pi', String(Math.PI))
-        .replace(/sin\(/g, 'Math.sin((Math.PI/180)*')
-        .replace(/cos\(/g, 'Math.cos((Math.PI/180)*')
-        .replace(/log\(/g, 'Math.log10(')
-        .replace(/sqrt\(/g, 'Math.sqrt(')
-        .replace(/\^/g, '**');
-      const op = (ex.match(/\(/g)||[]).length, cl = (ex.match(/\)/g)||[]).length;
-      if (op > cl) ex += ')'.repeat(op - cl);
-      const r = Function('"use strict";return(' + ex + ')')();
-      if (!Number.isFinite(r)) throw new Error();
-      $('#calcVal').textContent = Number(r.toFixed(6)).toString();
+      const r = evalSci(cBuf);
+      const formatted = Math.abs(r) >= 1e12 || (Math.abs(r) > 0 && Math.abs(r) < 1e-7)
+        ? r.toExponential(6)
+        : Number(r.toFixed(10)).toString();
+      cAns = formatted;
+      $('#calcVal').textContent = formatted;
+      cHist = [{ expr: cBuf, res: formatted }, ...cHist.filter(x => x.expr !== cBuf)].slice(0, 8);
+      store.set('calc_hist', cHist); renderCalcHist();
     } catch(_) { $('#calcVal').textContent = 'Error'; }
     return;
   }
-  cBuf += (['sin','cos','log','sqrt'].includes(k) ? k + '(' : k);
+  if (k === 'ANS') { cBuf += 'Ans'; }
+  else if (k === 'sin') { cBuf += cInv ? 'asin(' : 'sin('; }
+  else if (k === 'cos') { cBuf += cInv ? 'acos(' : 'cos('; }
+  else if (k === 'tan') { cBuf += cInv ? 'atan(' : 'tan('; }
+  else if (k === 'log') { cBuf += cInv ? '10^(' : 'log('; }
+  else if (k === 'ln') { cBuf += cInv ? 'e^(' : 'ln('; }
+  else if (k === 'sq') { cBuf += cInv ? '^3' : '^2'; }
+  else if (k === 'recip') { cBuf = cBuf ? `1/(${cBuf})` : '1/('; }
+  else if (k === 'fact') { cBuf += 'fact('; }
+  else if (k === 'sqrt') { cBuf += 'sqrt('; }
+  else if (k === 'abs') { cBuf += 'abs('; }
+  else if (k === 'E') { cBuf += '*10^'; }
+  else { cBuf += k; }
   $('#calcExpr').textContent = cBuf;
 };
 
 /* ---------- CUSTOM TRANSLATOR (EN / አማርኛ / العربية) ---------- */
+function detectLangCode(s){
+  if (/[\u1200-\u137F]/.test(s)) return 'am';
+  if (/[\u0600-\u06FF]/.test(s)) return 'ar';
+  return 'en';
+}
 async function runTranslate(text, target){
   const t = (text || '').trim();
   if (!t) return toast('Enter or select text first.');
   $('#trOut').textContent = '⏳ Translating...';
+  $('#trOut').dir = target === 'ar' ? 'rtl' : 'ltr';
+  const srcLang = detectLangCode(t);
+  if (srcLang === target && t.length < 400) {
+    $('#trOut').textContent = t;
+    return;
+  }
+  // Primary: Google Translate free GTX endpoint (fast, accurate for am/ar/en, supports auto-detect)
   try {
-    const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(t.slice(0, 450))}&langpair=auto|${target}`;
-    const res = await fetch(url);
-    const data = await res.json();
-    const out = data && data.responseData && data.responseData.translatedText;
-    if (out) { $('#trOut').textContent = out; $('#trOut').dir = target === 'ar' ? 'rtl' : 'ltr'; }
-    else throw new Error('empty');
+    const gUrl = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${encodeURIComponent(target)}&dt=t&q=${encodeURIComponent(t.slice(0, 1200))}`;
+    const gRes = await fetch(gUrl);
+    if (!gRes.ok) throw new Error('gtx_status');
+    const gData = await gRes.json();
+    if (Array.isArray(gData) && Array.isArray(gData[0])) {
+      const joined = gData[0].map(part => part && part[0] ? part[0] : '').join('');
+      if (joined.trim()) {
+        $('#trOut').textContent = joined.trim();
+        return;
+      }
+    }
+    throw new Error('gtx_empty');
+  } catch(_) {}
+  // Fallback: MyMemory API with explicit valid language pair (MyMemory rejects "auto")
+  try {
+    const pair = `${srcLang}|${target}`;
+    const mUrl = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(t.slice(0, 480))}&langpair=${encodeURIComponent(pair)}`;
+    const mRes = await fetch(mUrl);
+    if (!mRes.ok) throw new Error('mm_status');
+    const mData = await mRes.json();
+    const out = mData && mData.responseData && mData.responseData.translatedText;
+    if (out && !/INVALID LANGUAGE/i.test(out)) {
+      $('#trOut').textContent = out;
+      return;
+    }
+    throw new Error('mm_empty');
   } catch(_) {
-    $('#trOut').textContent = '⚪ Offline — connect to the internet to translate.';
+    $('#trOut').textContent = '⚠️ Could not reach translation service. Check internet and try again.';
   }
 }
+$('#trCopyRes').onclick = () => copyText($('#trOut').textContent || '', 'translation');
+$('#trClear').onclick = () => { $('#trInput').value = ''; $('#trOut').textContent = 'Choose a language above to translate.'; };
 $('#trBtn').onclick = () => {
   const sel = String(window.getSelection ? window.getSelection() : '').trim();
   if (sel) $('#trInput').value = sel;
