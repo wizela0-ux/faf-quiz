@@ -694,7 +694,31 @@ async function loadSchoolMeta(sid){
     }
   } catch(_){}
 }
+function syncBotAvatar(){
+  if (BOT_API_BASE) {
+    const apiBase = BOT_API_BASE.replace(/\/+$/, '');
+    fetch(`${apiBase}/api/bot-avatar`, { cache: 'no-store' })
+      .then(r => r.ok ? r.json() : null)
+      .then(j => {
+        if (j && j.url) {
+          const nextUrl = j.url.startsWith('http') ? j.url : `${apiBase}${j.url}`;
+          if (nextUrl !== botAvatarUrl) {
+            botAvatarUrl = nextUrl;
+            store.set('bot_avatar', botAvatarUrl);
+            renderHeaderLead();
+          }
+        }
+      }).catch(() => {});
+  } else {
+    fbGet('/bot_meta/avatar_url').then(u => {
+      if (typeof u === 'string' && u.startsWith('https://')) {
+        botAvatarUrl = u; store.set('bot_avatar', u); renderHeaderLead();
+      }
+    }).catch(() => {});
+  }
+}
 async function syncFirebase(){
+  syncBotAvatar();
   try {
     const sc = await fbGet('/schools_config');
     if (sc && typeof sc === 'object') {
@@ -709,28 +733,19 @@ async function syncFirebase(){
       }
     }
     await loadSchoolMeta(school);
-    const lb = await fbGet('/leaderboard').catch(() => null);
+    const lb = await fbGet('/user_stats').catch(() => null);
     if (lb && typeof lb === 'object') {
       topBoard = Object.values(lb)
         .filter(x => x && typeof x === 'object' && (x.name || x.first_name))
-        .sort((a,b) => (b.correct || b.score || 0) - (a.correct || a.score || 0))
+        .map(x => ({
+          name: x.name || x.first_name || 'Student',
+          correct: Number(x.correct_answers ?? x.correct ?? x.score ?? 0),
+          answered: Number(x.questions_answered ?? 0),
+          seconds: Number(x.total_seconds ?? 0),
+          done: Number(x.quizzes_completed ?? 0)
+        }))
+        .sort((a,b) => (b.correct - a.correct) || (b.answered - a.answered) || (b.seconds - a.seconds))
         .slice(0, 15);
-    }
-    if (BOT_API_BASE) {
-      const apiBase = BOT_API_BASE.replace(/\/+$/, '');
-      fetch(`${apiBase}/api/bot-avatar`).then(r => r.ok ? r.json() : null).then(j => {
-        if (j && j.url) {
-          botAvatarUrl = j.url.startsWith('http') ? j.url : `${apiBase}${j.url}`;
-          store.set('bot_avatar', botAvatarUrl);
-          renderHeaderLead();
-        }
-      }).catch(() => {});
-    } else {
-      fbGet('/bot_meta/avatar_url').then(u => {
-        if (typeof u === 'string' && u.startsWith('https://')) {
-          botAvatarUrl = u; store.set('bot_avatar', u); renderHeaderLead();
-        }
-      }).catch(() => {});
     }
     fbStatus = 'connected';
   } catch(_) {
@@ -749,7 +764,7 @@ function renderHeaderLead(){
   if (stack.length > 1) {
     $('#lead').innerHTML = '<button class="ic" data-a="back" aria-label="Back">←</button>';
   } else if (botAvatarUrl) {
-    $('#lead').innerHTML = `<div class="bot-avatar"><img src="${esc(botAvatarUrl)}" alt="FAF"></div>`;
+    $('#lead').innerHTML = `<div class="bot-avatar"><img src="${esc(botAvatarUrl)}" alt="FAF" onerror="this.parentElement.textContent='FAF'"></div>`;
   } else {
     $('#lead').innerHTML = '<div class="bot-avatar">FAF</div>';
   }
