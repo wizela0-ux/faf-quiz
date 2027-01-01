@@ -1,0 +1,1165 @@
+
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>FAF Quiz</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+<style>
+:root{
+  --bg-deep:#030712;
+  --bg-mid:#071226;
+  --bg-glow:#0E234A;
+  --card:rgba(13,26,54,0.68);
+  --card-strong:rgba(10,22,48,0.88);
+  --tx:#F0F9FF;
+  --tx-soft:#CBE6FF;
+  --mut:#94A3B8;
+  --line:rgba(125,211,252,0.22);
+  --line-bright:rgba(125,211,252,0.62);
+  --blue:#0EA5E9;
+  --blue-light:#7DD3FC;
+  --indigo:#6366F1;
+  --green:#10B981;
+  --red:#F43F5E;
+  --soft:rgba(56,189,248,0.14);
+  --shadow:0 14px 36px rgba(0,0,0,0.46);
+}
+:root[data-theme=light]{
+  --bg-deep:#E6EDF5;
+  --bg-mid:#EEF3F8;
+  --bg-glow:#F5F8FC;
+  --card:rgba(255,255,255,0.92);
+  --card-strong:#FFFFFF;
+  --tx:#0F172A;
+  --tx-soft:#1E293B;
+  --mut:#526072;
+  --line:rgba(15,23,42,0.10);
+  --line-bright:rgba(3,105,161,0.42);
+  --blue:#0369A1;
+  --blue-light:#0369A1;
+  --indigo:#4F46E5;
+  --green:#047857;
+  --red:#BE123C;
+  --soft:rgba(3,105,161,0.08);
+  --shadow:0 6px 20px rgba(15,23,42,0.06);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{min-height:100%}
+body{
+  background:radial-gradient(circle at 50% 0%,var(--bg-glow) 0%,var(--bg-mid) 46%,var(--bg-deep) 100%);
+  background-attachment:fixed;
+  color:var(--tx);
+  font:15px/1.5 "Inter",system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Ethiopic","Noto Sans Arabic",sans-serif;
+  overflow-x:hidden;
+}
+:root[data-theme=light] body{
+  background:linear-gradient(180deg,#F5F8FC 0%,var(--bg-mid) 52%,var(--bg-deep) 100%);
+}
+
+/* Cosmic Animated Starfield & Glowing Black-Hole Halo */
+#starCanvas{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.bh-wrap{
+  position:fixed;top:-125px;left:50%;transform:translateX(-50%);
+  width:460px;height:460px;z-index:0;pointer-events:none;opacity:.75;transition:opacity .35s;
+}
+:root[data-theme=light] .bh-wrap{opacity:.05}
+.bh-ring{
+  position:absolute;inset:34px;border-radius:50%;
+  border:2px solid rgba(125,211,252,0.34);
+  box-shadow:0 0 80px rgba(56,189,248,0.36),inset 0 0 58px rgba(56,189,248,0.24);
+  animation:orbitSpin 22s linear infinite;
+}
+.bh-ring::before{
+  content:"";position:absolute;inset:-14px;border-radius:50%;
+  background:conic-gradient(from 0deg,transparent,rgba(125,211,252,0.6),transparent 36%,rgba(99,102,241,0.42),transparent 76%);
+  filter:blur(10px);
+}
+.bh-core{
+  position:absolute;inset:106px;border-radius:50%;
+  background:radial-gradient(circle,#02040a 56%,rgba(14,165,233,0.28) 92%,transparent 100%);
+  box-shadow:0 0 54px rgba(125,211,252,0.42);
+}
+@keyframes orbitSpin{from{transform:rotate(0deg) scaleY(.56)}to{transform:rotate(360deg) scaleY(.56)}}
+@keyframes fadeSlide{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
+
+#wrap{position:relative;z-index:1;max-width:480px;margin:auto;min-height:100vh;padding:12px 14px 44px;display:flex;flex-direction:column}
+
+/* Top Header */
+header{
+  display:flex;align-items:center;gap:9px;
+  padding:10px 12px;margin-bottom:14px;
+  background:var(--card);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border:1px solid var(--line);border-radius:20px;
+  box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,0.08);
+  position:sticky;top:10px;z-index:20;
+}
+.bot-avatar{
+  width:40px;height:40px;border-radius:13px;flex:none;overflow:hidden;
+  background:linear-gradient(135deg,#0284C7,#38BDF8 55%,#818CF8);
+  color:#fff;font-weight:900;font-size:12.5px;letter-spacing:.03em;
+  display:grid;place-items:center;box-shadow:0 0 20px rgba(56,189,248,.42);
+}
+.bot-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.grow{flex:1;min-width:0}
+header b{display:block;font-size:16.5px;line-height:1.18;letter-spacing:-0.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header small{display:block;color:var(--blue-light);font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ic{
+  width:38px;height:38px;border:1px solid var(--line);border-radius:12px;
+  background:var(--soft);color:var(--tx);font-size:16px;cursor:pointer;flex:none;
+  display:grid;place-items:center;transition:transform .16s,border-color .18s;
+}
+.ic:hover{border-color:var(--line-bright);transform:translateY(-1px)}
+.ic:active{transform:scale(.94)}
+
+/* Student Profile Card */
+.profile-card{
+  display:flex;align-items:center;gap:14px;
+  background:var(--card-strong);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border:1px solid var(--line);border-radius:22px;
+  padding:15px 16px;margin-bottom:18px;
+  box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,0.08);
+  animation:fadeSlide .26s cubic-bezier(.22,1,.36,1) both;
+}
+.avatar{
+  width:56px;height:56px;border-radius:50%;flex:none;overflow:hidden;
+  background:linear-gradient(135deg,#0284C7,#38BDF8);
+  color:#fff;font-weight:800;font-size:19px;
+  display:grid;place-items:center;
+  border:2px solid rgba(125,211,252,0.72);
+  box-shadow:0 0 22px rgba(56,189,248,0.38);
+}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.p-meta{flex:1;min-width:0}
+.p-name{font-size:16.5px;font-weight:800;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p-sub{font-size:12px;color:var(--mut);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p-pill{
+  font-size:11.5px;font-weight:700;padding:5px 10px;border-radius:99px;
+  background:var(--soft);border:1px solid var(--line);color:var(--blue-light);flex:none;
+}
+
+/* Cosmic Glass Cards & Buttons */
+main{flex:1;animation:fadeSlide .24s cubic-bezier(.22,1,.36,1) both}
+.card{
+  background:var(--card);
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  border:1px solid var(--line);border-radius:20px;
+  padding:15px 16px;margin-bottom:12px;
+  white-space:pre-line;overflow-wrap:anywhere;
+  box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,0.06);
+}
+.card h3{font-size:15.5px;font-weight:800;margin-bottom:5px}
+.mut{color:var(--mut);font-size:13px}
+.row{display:flex;gap:11px;margin-bottom:13px}.row>*{flex:1;min-width:0}
+
+/* Frosted Cosmic Space Buttons (NOT plain Telegram blue!) */
+button.b,a.b{
+  position:relative;overflow:hidden;
+  display:flex;align-items:center;justify-content:center;gap:8px;width:100%;
+  border:1px solid rgba(125,211,252,0.34);border-radius:18px;
+  padding:16px 14px;
+  background:linear-gradient(135deg,rgba(14,116,144,0.88),rgba(37,99,235,0.82) 60%,rgba(79,70,229,0.78));
+  color:#F0F9FF;font:700 15px/1.25 inherit;
+  text-align:center;text-decoration:none;cursor:pointer;
+  box-shadow:0 12px 28px rgba(14,116,144,0.30),inset 0 1px 0 rgba(255,255,255,0.22);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  transition:transform .18s cubic-bezier(.22,1,.36,1),box-shadow .22s,border-color .2s;
+}
+button.b::before,a.b::before{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(125deg,rgba(255,255,255,0.16),transparent 42%);pointer-events:none;
+}
+button.b:hover,a.b:hover{transform:translateY(-2px);border-color:var(--line-bright);box-shadow:0 16px 32px rgba(56,189,248,0.34)}
+button.b:active,a.b:active{transform:scale(.97)}
+.b.g{
+  background:linear-gradient(135deg,rgba(6,95,70,0.92),rgba(5,150,105,0.86) 65%,rgba(14,165,233,0.76))!important;
+  border-color:rgba(52,211,153,0.42)!important;
+  box-shadow:0 12px 26px rgba(5,150,105,0.28),inset 0 1px 0 rgba(255,255,255,0.2)!important;
+}
+.b.r{
+  background:linear-gradient(135deg,rgba(159,18,57,0.92),rgba(225,29,72,0.86))!important;
+  border-color:rgba(251,113,133,0.42)!important;
+  box-shadow:0 12px 26px rgba(225,29,72,0.26)!important;
+}
+.b.q{
+  background:var(--card-strong)!important;color:var(--tx)!important;
+  border:1px solid var(--line)!important;box-shadow:var(--shadow)!important;
+}
+.home-stack .row{margin-bottom:14px}
+.home-stack button.b{min-height:60px;padding:18px 14px}
+
+:root[data-theme=light] button.b,:root[data-theme=light] a.b{
+  background:linear-gradient(135deg,#0369A1,#0284C7);
+  border-color:rgba(3,105,161,0.22);color:#fff;
+  box-shadow:0 6px 16px rgba(3,105,161,0.18),inset 0 1px 0 rgba(255,255,255,0.22);
+}
+:root[data-theme=light] .b.g{
+  background:linear-gradient(135deg,#047857,#059669)!important;
+  border-color:rgba(4,120,87,0.22)!important;
+  box-shadow:0 6px 16px rgba(4,120,87,0.18)!important;
+}
+:root[data-theme=light] .b.r{
+  background:linear-gradient(135deg,#BE123C,#E11D48)!important;
+  border-color:rgba(190,18,60,0.22)!important;
+}
+
+/* Custom Cosmic Dropdown Trigger (replaces ugly native <select>) */
+.csel-btn{
+  display:flex;align-items:center;justify-content:space-between;width:100%;
+  padding:13px 14px;margin:4px 0 11px;border-radius:14px;
+  border:1.5px solid var(--line);background:var(--card-strong);color:var(--tx);
+  font:600 14.5px inherit;cursor:pointer;text-align:left;
+}
+.csel-btn:hover{border-color:var(--line-bright)}
+
+/* Inputs */
+input,textarea{
+  width:100%;padding:12px 13px;border-radius:14px;
+  border:1.5px solid var(--line);background:var(--card-strong);color:var(--tx);
+  font:inherit;margin:4px 0 11px;outline:0;transition:border-color .18s,box-shadow .18s;
+}
+input:focus,textarea:focus{border-color:var(--blue-light);box-shadow:0 0 0 3px rgba(56,189,248,0.18)}
+label{font-size:12px;color:var(--blue-light);font-weight:700;display:block;margin-top:4px}
+
+/* Options */
+.opt{
+  display:flex;gap:12px;align-items:center;width:100%;text-align:left;
+  border:1.5px solid var(--line);background:var(--card-strong);color:var(--tx);
+  border-radius:16px;padding:13px 14px;margin-bottom:9px;font:inherit;cursor:pointer;
+  transition:transform .14s,border-color .18s,background .18s;
+}
+.opt:hover{border-color:var(--line-bright);transform:translateY(-1px)}
+.opt i{
+  font-style:normal;font-weight:800;width:30px;height:30px;border-radius:10px;flex:none;
+  background:var(--soft);color:var(--blue-light);border:1px solid var(--line);
+  display:grid;place-items:center;
+}
+.opt.on{border-color:var(--blue-light);background:var(--soft)}
+.opt.on i{background:linear-gradient(135deg,#0284C7,#38BDF8);color:#fff;border-color:transparent}
+
+.bar{height:7px;background:rgba(148,163,184,0.2);border-radius:9px;overflow:hidden;margin:6px 0 12px}
+.bar span{display:block;height:100%;background:linear-gradient(90deg,#0EA5E9,#7DD3FC);transition:width .3s ease}
+.score{text-align:center}.score b{font-size:42px;line-height:1.15;display:block;color:var(--blue-light)}
+.ok{border-left:4px solid var(--green)}.no{border-left:4px solid var(--red)}
+.tag{display:inline-block;font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--soft);border:1px solid var(--line);color:var(--blue-light)}
+table{width:100%;border-collapse:collapse}
+td{padding:9px 0;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+td+td{text-align:right;font-weight:700;color:var(--blue-light)}
+.viz-box{background:rgba(4,10,24,0.72);border:1px solid var(--line);border-radius:14px;padding:10px;margin:10px 0;text-align:center}
+:root[data-theme=light] .viz-box{background:#F1F5F9}
+
+/* Sleek Cosmic Skeleton Loader */
+.skel-card{
+  border-radius:18px;padding:16px;margin-bottom:12px;
+  border:1px solid var(--line);background:var(--card);
+}
+.skel-line{
+  height:14px;border-radius:8px;margin-bottom:10px;
+  background:linear-gradient(90deg,rgba(125,211,252,0.08) 25%,rgba(125,211,252,0.22) 50%,rgba(125,211,252,0.08) 75%);
+  background-size:200% 100%;animation:shimmer 1.15s infinite;
+}
+:root[data-theme=light] .skel-line{
+  background:linear-gradient(90deg,rgba(15,23,42,0.05) 25%,rgba(15,23,42,0.12) 50%,rgba(15,23,42,0.05) 75%);
+  background-size:200% 100%;
+}
+.skel-line.w60{width:60%}.skel-line.w40{width:40%}.skel-line.h48{height:48px;border-radius:14px;margin-bottom:0}
+
+/* Custom Floating Selection Action Bar (Copy + Translate) */
+#selBar{
+  position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(90px);
+  display:flex;gap:8px;padding:7px 9px;border-radius:16px;z-index:50;
+  background:rgba(10,22,48,0.96);border:1px solid var(--line-bright);
+  box-shadow:0 16px 40px rgba(0,0,0,0.55);backdrop-filter:blur(16px);
+  opacity:0;pointer-events:none;transition:transform .2s cubic-bezier(.22,1,.36,1),opacity .2s;
+}
+#selBar.show{transform:translateX(-50%) translateY(0);opacity:1;pointer-events:auto}
+#selBar button{
+  border:1px solid rgba(125,211,252,0.3);background:rgba(56,189,248,0.14);color:#F0F9FF;
+  border-radius:11px;padding:8px 12px;font:700 12.5px inherit;cursor:pointer;white-space:nowrap;
+}
+
+/* Custom Cosmic Modals / Bottom Sheets */
+.sheet-bg{
+  position:fixed;inset:0;background:rgba(2,6,23,0.68);backdrop-filter:blur(8px);
+  display:none;align-items:flex-end;justify-content:center;padding:12px;z-index:60;
+}
+.sheet-bg.open{display:flex}
+.sheet{
+  width:100%;max-width:440px;max-height:82vh;overflow-y:auto;
+  background:var(--card-strong);border:1px solid var(--line-bright);
+  border-radius:24px;padding:17px;box-shadow:0 24px 60px rgba(0,0,0,0.58);
+  animation:fadeSlide .2s ease both;
+}
+.sheet-opt{
+  width:100%;padding:13px 14px;margin-bottom:7px;border-radius:13px;cursor:pointer;
+  border:1px solid var(--line);background:var(--soft);color:var(--tx);
+  font:600 14.5px inherit;text-align:left;
+}
+.sheet-opt.active{border-color:var(--blue-light);background:rgba(14,165,233,0.24)}
+
+/* Calculator Grid */
+.calc-scr{
+  background:rgba(2,6,23,0.78);border:1px solid var(--line);border-radius:14px;
+  padding:12px 14px;text-align:right;margin-bottom:10px;min-height:64px;
+}
+:root[data-theme=light] .calc-scr{background:#F1F5F9}
+.calc-expr{font-size:12.5px;color:var(--mut);min-height:17px;word-break:break-all}
+.calc-val{font-size:24px;font-weight:800;color:var(--blue-light);word-break:break-all}
+.calc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.cbtn{
+  border:1px solid var(--line);border-radius:12px;padding:12px 4px;cursor:pointer;
+  background:var(--soft);color:var(--tx);font:700 14px inherit;
+}
+.cbtn.op{background:rgba(99,102,241,0.24);color:var(--tx)}
+.cbtn.eq{background:linear-gradient(135deg,#0284C7,#38BDF8);color:#fff;border-color:transparent}
+.cbtn.cl{background:rgba(244,63,94,0.22);color:#FB7185}
+
+/* Toast */
+#toast{
+  position:fixed;top:16px;left:50%;transform:translateX(-50%) translateY(-80px);
+  max-width:90vw;background:rgba(10,22,48,0.96);color:#F0F9FF;
+  border:1px solid var(--line-bright);padding:11px 16px;border-radius:14px;
+  font-size:13.5px;font-weight:600;box-shadow:0 14px 36px rgba(0,0,0,0.5);
+  z-index:90;opacity:0;transition:transform .24s cubic-bezier(.22,1,.36,1),opacity .22s;text-align:center;
+}
+#toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+.tagline{text-align:center;margin-top:20px;font-size:11px;color:var(--mut);opacity:.82}
+
+/* Report Card Preview */
+.rc-card{border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#F8FAFC;color:#0F172A}
+.rc-head{padding:14px;text-align:center}
+.rc-tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.rc-tbl th,.rc-tbl td{padding:8px 10px;border-bottom:1px solid #E2E8F0;text-align:left;color:#0F172A}
+.rc-tbl th{background:#EFF6FF;font-weight:800;font-size:11px;text-transform:uppercase}
+</style>
+</head>
+<body>
+<canvas id="starCanvas"></canvas>
+<div class="bh-wrap"><div class="bh-ring"></div><div class="bh-core"></div></div>
+
+<div id="wrap">
+  <header>
+    <div id="lead"></div>
+    <div class="grow">
+      <b id="title">FAF Quiz</b>
+      <small id="sub">🟡 Connecting...</small>
+    </div>
+    <button class="ic" id="trBtn" aria-label="Translate" title="Translate">🌐</button>
+    <button class="ic" id="calcBtn" aria-label="Calculator" title="Calculator">🧮</button>
+    <button class="ic" id="themeBtn" aria-label="Theme" title="Theme">🌓</button>
+  </header>
+  <div id="profileSlot"></div>
+  <main id="app"></main>
+  <div class="tagline">Feed your mind today; build your world tomorrow.</div>
+</div>
+
+<!-- Custom Floating Copy + Translate Selection Bar -->
+<div id="selBar">
+  <button id="selCopy">📋 Copy</button>
+  <button id="selAm">🌐 አማርኛ</button>
+  <button id="selAr">🌐 العربية</button>
+  <button id="selEn">🌐 EN</button>
+</div>
+
+<!-- Custom Cosmic Confirm Sheet -->
+<div class="sheet-bg" id="confirmSheet">
+  <div class="sheet">
+    <p id="cMsg" style="font-weight:600;margin-bottom:14px;line-height:1.45"></p>
+    <div class="row" style="margin-bottom:0">
+      <button class="b q" id="cNo">Cancel</button>
+      <button class="b" id="cYes">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- Custom Cosmic Picker Sheet (replaces native <select>) -->
+<div class="sheet-bg" id="pickSheet">
+  <div class="sheet">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <b id="pTitle" style="font-size:15.5px">Select</b>
+      <button class="ic" style="width:32px;height:32px" id="pClose">✕</button>
+    </div>
+    <div id="pList"></div>
+  </div>
+</div>
+
+<!-- Custom Cosmic Calculator Sheet -->
+<div class="sheet-bg" id="calcSheet">
+  <div class="sheet">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <b style="font-size:15.5px">🧮 Cosmic Calculator</b>
+      <button class="ic" style="width:32px;height:32px" id="calcClose">✕</button>
+    </div>
+    <div class="calc-scr">
+      <div class="calc-expr" id="calcExpr"></div>
+      <div class="calc-val" id="calcVal">0</div>
+    </div>
+    <div class="calc-grid" id="calcGrid">
+      <button class="cbtn op" data-c="sin">sin</button>
+      <button class="cbtn op" data-c="cos">cos</button>
+      <button class="cbtn op" data-c="log">log</button>
+      <button class="cbtn op" data-c="sqrt">√</button>
+      <button class="cbtn cl" data-c="C">C</button>
+      <button class="cbtn op" data-c="DEL">⌫</button>
+      <button class="cbtn op" data-c="^">^</button>
+      <button class="cbtn op" data-c="/">÷</button>
+      <button class="cbtn" data-c="7">7</button>
+      <button class="cbtn" data-c="8">8</button>
+      <button class="cbtn" data-c="9">9</button>
+      <button class="cbtn op" data-c="*">×</button>
+      <button class="cbtn" data-c="4">4</button>
+      <button class="cbtn" data-c="5">5</button>
+      <button class="cbtn" data-c="6">6</button>
+      <button class="cbtn op" data-c="-">−</button>
+      <button class="cbtn" data-c="1">1</button>
+      <button class="cbtn" data-c="2">2</button>
+      <button class="cbtn" data-c="3">3</button>
+      <button class="cbtn op" data-c="+">+</button>
+      <button class="cbtn" data-c="0">0</button>
+      <button class="cbtn" data-c=".">.</button>
+      <button class="cbtn op" data-c="pi">π</button>
+      <button class="cbtn eq" data-c="=">=</button>
+    </div>
+  </div>
+</div>
+
+<!-- Custom Cosmic Translator Sheet -->
+<div class="sheet-bg" id="trSheet">
+  <div class="sheet">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <b style="font-size:15.5px">🌐 Translator</b>
+      <button class="ic" style="width:32px;height:32px" id="trClose">✕</button>
+    </div>
+    <label for="trInput">Text to translate</label>
+    <textarea id="trInput" rows="3" placeholder="Paste or highlight any question text..."></textarea>
+    <div class="row">
+      <button class="b q" data-tl="am">አማርኛ</button>
+      <button class="b q" data-tl="ar">العربية</button>
+      <button class="b q" data-tl="en">English</button>
+    </div>
+    <div id="trOut" class="card" style="margin:0;min-height:56px;font-size:14px">Choose a language above to translate.</div>
+  </div>
+</div>
+
+<div id="toast" role="status"></div>
+
+<script>
+'use strict';
+
+/* ---------- CONFIG (Connected to FAF Quiz Firebase RTDB) ---------- */
+const FB_URL = 'https://faf-quiz-default-rtdb.firebaseio.com';
+// Optional Flask API base when deployed alongside faf_quiz_bot.py (for Bot Avatar sync & secured API)
+const BOT_API_BASE = '';
+const SUB = {
+  eng:['English','📖'],math:['Maths','📐'],eco:['Economics','💹'],geo:['Geography','🌍'],
+  phy:['Physics','⚛️'],bio:['Biology','🧬'],chem:['Chemistry','🧪'],cit:['Citizenship','⚖️'],
+  his:['History','📜'],it:['IT','💻'],hpe:['HPE','🏃'],amh:['Amharic','🇪🇹'],
+  slt:["Silt'igna",'🗣'],agri:['Agriculture','🌱'],const:['Construction','🏗'],jour:['Journalism','📰']
+};
+const G910 = ['eng','math','eco','geo','phy','bio','chem','cit','his','it','hpe','amh','slt'];
+const NAT = ['math','eng','phy','bio','chem','it','agri','const'];
+const SOC = ['math','eng','eco','geo','his','jour','cit'];
+const MOCK = {common:['eng','math'],nat:['phy','chem','bio'],soc:['geo','his','eco']};
+const ADMIN = 'Wizzela';
+
+/* ---------- STARFIELD ---------- */
+(function initStars(){
+  const c = document.getElementById('starCanvas'), ctx = c.getContext('2d');
+  let W, H, stars = [];
+  function resize(){
+    W = c.width = window.innerWidth; H = c.height = window.innerHeight;
+    stars = Array.from({length:Math.min(100, Math.floor(W*H/11000))}, () => ({
+      x:Math.random()*W, y:Math.random()*H, r:Math.random()*1.5+.3,
+      a:Math.random()*.65+.2, s:Math.random()*.012+.004, p:Math.random()*Math.PI*2
+    }));
+  }
+  window.addEventListener('resize', resize); resize();
+  function draw(t){
+    ctx.clearRect(0, 0, W, H);
+    const dark = document.documentElement.dataset.theme !== 'light';
+    for (const st of stars) {
+      const tw = .45 + .55*(.5 + .5*Math.sin(t*.0012*(st.s*120) + st.p));
+      ctx.fillStyle = dark ? `rgba(186,230,253,${st.a*tw})` : `rgba(100,116,139,${st.a*.12*tw})`;
+      ctx.beginPath(); ctx.arc(st.x, st.y, st.r, 0, Math.PI*2); ctx.fill();
+    }
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+})();
+
+/* ---------- STORAGE & STATE ---------- */
+const store = {
+  get(k,d){ try { return JSON.parse(localStorage.getItem('faf_s_'+k)) ?? d; } catch(e){ return d; } },
+  set(k,v){ try { localStorage.setItem('faf_s_'+k, JSON.stringify(v)); } catch(e){} }
+};
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const B = (label, act, cls='') => `<button class="b ${cls}" data-a="${esc(act)}">${label}</button>`;
+const list = a => a.map(x => `<div class="row">${x}</div>`).join('');
+const pairs = a => { let h=''; for (let i=0; i<a.length; i+=2) h += `<div class="row">${a[i]}${a[i+1]||''}</div>`; return h; };
+const card = (h, c='') => `<div class="card ${c}">${h}</div>`;
+const sub = c => SUB[c] ? `${SUB[c][1]} ${SUB[c][0]}` : c;
+const L = 'ABCDE';
+const fmt = s => `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+
+let tg = null;
+let user = { first_name:'Student', last_name:'', username:'', photo_url:'', id:null };
+let botAvatarUrl = store.get('bot_avatar', '');
+let fbStatus = 'connecting';
+let SCHOOLS = store.get('schools_cache', { worabe:'Worabe High School' });
+let school = store.get('school', 'worabe');
+let feeCfg = { enabled:false, amount:500, accounts:[] };
+let rcTheme = { primary:'#0F2A4A', accent:'#C9A227' };
+let topBoard = [];
+let unitsCache = {};
+let history_ = store.get('history', []);
+let seen = store.get('seen', {});
+let quiz = null, mock = store.get('mock', null);
+let regForm = { g:'12', st:'Natural Science', fn:'', ft:'', gf:'', mn:'', sx:'', fan:'', avg:'', method:'', tx:'' };
+let S = {}, stack = [['home']];
+
+function toast(msg){
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._h);
+  t._h = setTimeout(() => t.classList.remove('show'), 2600);
+}
+function ask(msg, onYes){
+  $('#cMsg').textContent = msg;
+  $('#confirmSheet').classList.add('open');
+  $('#cYes').onclick = () => { $('#confirmSheet').classList.remove('open'); onYes(); };
+  $('#cNo').onclick = () => $('#confirmSheet').classList.remove('open');
+}
+function openPicker(title, items, currentVal, onPick){
+  $('#pTitle').textContent = title;
+  $('#pList').innerHTML = items.map(([val, lbl]) =>
+    `<button class="sheet-opt ${String(val)===String(currentVal)?'active':''}" data-pv="${esc(val)}">${esc(lbl)}</button>`
+  ).join('');
+  $('#pList').onclick = e => {
+    const b = e.target.closest('[data-pv]');
+    if (!b) return;
+    $('#pickSheet').classList.remove('open');
+    onPick(b.dataset.pv);
+  };
+  $('#pickSheet').classList.add('open');
+}
+function copyText(txt, label){
+  const ok = () => toast(`Copied ${label || 'text'}`);
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(ok).catch(() => fbCopy(txt, ok));
+  } else fbCopy(txt, ok);
+}
+function fbCopy(txt, cb){
+  const ta = document.createElement('textarea');
+  ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); } catch(_){}
+  ta.remove(); cb();
+}
+function skeletonHTML(){
+  return `<div class="skel-card"><div class="skel-line w60"></div><div class="skel-line"></div><div class="skel-line w40"></div></div>
+          <div class="skel-card"><div class="skel-line h48"></div></div>
+          <div class="skel-card"><div class="skel-line h48"></div></div>`;
+}
+function schoolPrefix(sid){
+  return (!sid || sid === 'worabe') ? '' : `/schools/${sid}`;
+}
+async function fbGet(path){
+  const clean = path.startsWith('/') ? path : `/${path}`;
+  const res = await fetch(`${FB_URL}${clean}.json`);
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  return res.json();
+}
+async function loadSchoolMeta(sid){
+  try {
+    const pref = schoolPrefix(sid);
+    const [fc, rc] = await Promise.all([
+      fbGet(`${pref}/reg_fee_config`).catch(() => null),
+      fbGet(`${pref}/reg_config/rc_settings`).catch(() => null)
+    ]);
+    if (fc && typeof fc === 'object') {
+      feeCfg = {
+        enabled: !!fc.enabled,
+        amount: Number(fc.amount || 500),
+        accounts: Array.isArray(fc.accounts) ? fc.accounts.filter(a => a && a.number) : []
+      };
+    }
+    if (rc && typeof rc === 'object') {
+      rcTheme = {
+        primary: rc.theme_primary || '#0F2A4A',
+        accent: rc.theme_accent || '#C9A227'
+      };
+    }
+  } catch(_){}
+}
+async function syncFirebase(){
+  try {
+    const sc = await fbGet('/schools_config');
+    if (sc && typeof sc === 'object') {
+      const next = {};
+      for (const [k, v] of Object.entries(sc)) {
+        if (v && typeof v === 'object' && v.active !== false && v.name) next[k] = v.name;
+      }
+      if (Object.keys(next).length) {
+        SCHOOLS = next;
+        store.set('schools_cache', SCHOOLS);
+        if (!SCHOOLS[school]) school = Object.keys(SCHOOLS)[0];
+      }
+    }
+    await loadSchoolMeta(school);
+    const lb = await fbGet('/leaderboard').catch(() => null);
+    if (lb && typeof lb === 'object') {
+      topBoard = Object.values(lb)
+        .filter(x => x && typeof x === 'object' && (x.name || x.first_name))
+        .sort((a,b) => (b.correct || b.score || 0) - (a.correct || a.score || 0))
+        .slice(0, 15);
+    }
+    if (BOT_API_BASE) {
+      fetch(`${BOT_API_BASE}/api/bot-avatar`).then(r => r.ok ? r.json() : null).then(j => {
+        if (j && j.url) { botAvatarUrl = j.url; store.set('bot_avatar', j.url); renderHeaderLead(); }
+      }).catch(() => {});
+    }
+    fbStatus = 'connected';
+  } catch(_) {
+    fbStatus = 'offline';
+  }
+  updateStatusSub();
+  renderProfileCard();
+}
+function updateStatusSub(){
+  const n = stack[stack.length - 1][0];
+  $('#sub').textContent = n === 'home'
+    ? (fbStatus === 'connected' ? '🟢 Connected to Firebase' : fbStatus === 'offline' ? '⚪ Offline Mode' : '🟡 Connecting...')
+    : (SCHOOLS[school] || 'FAF Quiz');
+}
+function renderHeaderLead(){
+  if (stack.length > 1) {
+    $('#lead').innerHTML = '<button class="ic" data-a="back" aria-label="Back">←</button>';
+  } else if (botAvatarUrl) {
+    $('#lead').innerHTML = `<div class="bot-avatar"><img src="${esc(botAvatarUrl)}" alt="FAF"></div>`;
+  } else {
+    $('#lead').innerHTML = '<div class="bot-avatar">FAF</div>';
+  }
+}
+function renderProfileCard(){
+  const slot = $('#profileSlot');
+  if (stack.length > 1) { slot.innerHTML = ''; return; }
+  const fullName = [user.first_name, user.last_name].filter(Boolean).join(' ') || 'Student';
+  const initials = fullName.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'ST';
+  const subTxt = user.username ? `@${user.username} • ${SCHOOLS[school] || school}` : (SCHOOLS[school] || school);
+  const me = stats();
+  slot.innerHTML = `
+    <div class="profile-card">
+      <div class="avatar">${user.photo_url ? `<img src="${esc(user.photo_url)}" alt="">` : esc(initials)}</div>
+      <div class="p-meta">
+        <div class="p-name">${esc(fullName)}</div>
+        <div class="p-sub">🏫 ${esc(subTxt)}</div>
+      </div>
+      <div class="p-pill">${me.done ? `${me.c} pts` : 'Ready'}</div>
+    </div>`;
+}
+function stats(){ return store.get('stats', { c:0, done:0, t:0 }); }
+function go(...p){ stack.push(p); render(); }
+function replace(...p){ stack[stack.length - 1] = p; render(); }
+function back(){ if (stack.length > 1) stack.pop(); render(); }
+function root(n){ stack = [['home']]; if (n !== 'home') stack.push([n]); render(); }
+
+/* ---------- LOAD REAL UNITS / QUESTIONS FROM FIREBASE ---------- */
+async function fetchUnits(bankId, g, st, subj){
+  const cacheKey = `${bankId}|${g}|${st}|${subj}`;
+  if (unitsCache[cacheKey]) return unitsCache[cacheKey];
+  const gPath = +g >= 11 ? `grade_${g}/${st}` : `grade_${g}`;
+  const path = bankId === 'all'
+    ? `/quizzes/${gPath}/${subj}`
+    : `${schoolPrefix(bankId)}/quizzes/${gPath}/${subj}`;
+  const data = await fbGet(path).catch(() => null);
+  const listOut = [];
+  if (data && typeof data === 'object') {
+    for (const [uk, uv] of Object.entries(data)) {
+      if (!uv || typeof uv !== 'object') continue;
+      const qsRaw = uv.questions || uv;
+      const qs = Array.isArray(qsRaw)
+        ? qsRaw.filter(Boolean)
+        : Object.values(qsRaw).filter(q => q && typeof q === 'object' && (q.question || q.q));
+      if (qs.length) listOut.push({ key:uk, title:uv.title || uk.replace(/_/g, ' '), questions:qs });
+    }
+  }
+  unitsCache[cacheKey] = listOut;
+  return listOut;
+}
+
+/* ---------- VIEWS (100% Student-Only) ---------- */
+const V = {
+  home(){
+    let h = '<div class="home-stack">';
+    if (quiz) h += list([B('▶️ Resume Active Quiz', 'nav|q', 'g')]);
+    if (mock) h += list([B('⏱️ Resume Active Mock Exam', 'nav|mq', 'g')]);
+    h += list([
+      B('📚 Quiz', 'tab|quiz'),
+      B('⏱️ Entrance Mock Exam', 'nav|mock'),
+      B('📝 Registration', 'nav|reg', 'g')
+    ]);
+    h += pairs([
+      B('📊 Result', 'tab|result', 'g'),
+      B('👤 My Account', 'tab|account'),
+      B('💬 Support', 'nav|support'),
+      B('ℹ️ About Us', 'nav|about')
+    ]);
+    h += '</div>';
+    return ['FAF Quiz', h];
+  },
+  quiz(){
+    const entries = Object.entries(SCHOOLS);
+    return ['📝 Choose Quiz Bank', card('Practice quizzes from any school with no limit:') + list([
+      ...entries.map(([k, n]) => B('🏫 ' + esc(n), 'bank|' + k)),
+      B('🌐 All Schools (Combined)', 'bank|all', 'g')
+    ])];
+  },
+  grade(){ return ['Select your grade', pairs(['9','10','11','12'].map(g => B('Grade ' + g, 'grade|' + g)))]; },
+  stream(){ return ['Select your stream', list([B('🔬 Natural Science', 'stream|nat'), B('📖 Social Science', 'stream|soc')])]; },
+  subject(){
+    const a = +S.g < 11 ? G910 : (S.st === 'nat' ? NAT : SOC);
+    return ['Select a subject', pairs(a.map(c => B(sub(c), 'sub|' + c)))];
+  },
+  unit(){
+    if (S.loadingUnits) return [sub(S.sub), skeletonHTML()];
+    if (!S.units || !S.units.length) {
+      return [sub(S.sub), card(fbStatus === 'offline'
+        ? '⚪ Offline — connect to the internet to load real units from Firebase.'
+        : '⏳ No units have been released for this subject yet.')];
+    }
+    return [sub(S.sub), list(S.units.map((u, i) => B(`📖 ${esc(u.title)} (${u.questions.length} Qs)`, 'upick|' + i)))];
+  },
+  count(){
+    const u = S.units[S.uidx];
+    const n = u.questions.length;
+    const pre = [...new Set([5, 10, 20, n].filter(x => x <= n))];
+    return ['Number of questions', card(`📌 Total in unit: ${n}`) +
+      `<div class="row">${pre.map(x => B(x, 'start|' + x)).join('')}</div>` +
+      `<label for="cn">✍️ Custom (1 to ${n})</label><input id="cn" type="number" inputmode="numeric" min="1" max="${n}">` +
+      list([B('Start Quiz', 'custom', 'g')])];
+  },
+  q(){ return renderQuestion(quiz, false); },
+  mq(){ return renderQuestion(mock, true); },
+  summary(){
+    const r = S.rec;
+    const h = card(`<b>${r.pct}%</b>Score: ${r.score} out of ${r.total}\n${r.pct>=75?'👏 Great job! Keep going!':'💪 Keep practicing to boost your score.'}${r.note?'\n'+r.note:''}`, 'score');
+    return ['🎉 Quiz Completed', h + r.items.map(i =>
+      card(`<b>${i.ok?'✅ Correct!':'❌ Incorrect'}</b>\n${esc(i.q)}\n<span class="mut">Your choice:</span> ${esc(i.mine)}${i.ok?'':`\n<span class="mut">Correct:</span> ${esc(i.right)}`}${i.e?'\n💡 '+esc(i.e):''}`, i.ok?'ok':'no')
+    ).join('') + list([B('🏠 Main Menu', 'tab|home', 'q')])];
+  },
+  mock(){
+    return ['⏱️ Entrance Mock Exam', card('Practice timed entrance exams (no pause once started).') + list([
+      B('📚 Common (English, Maths)', 'nav|ms|common'),
+      B('🔬 Natural Science (Phy, Chem, Bio)', 'nav|ms|nat'),
+      B('📖 Social Science (Geo, Hist, Econ)', 'nav|ms|soc')
+    ])];
+  },
+  ms(st){ return ['Select subject', list(MOCK[st].map(c => B(sub(c), 'mpick|' + c)))]; },
+  result(){
+    return ['📊 Result', card(`🏫 ${esc(SCHOOLS[school] || school)}\nChoose a semester:`) + list([
+      B('📅 1st Semester', 'rsem|1'),
+      B('📅 2nd Semester', 'rsem|2')
+    ])];
+  },
+  rgrade(){ return ['Select Grade', pairs(['9','10','11','12'].map(g => B('Grade ' + g, 'rgrade|' + g)))]; },
+  rstream(){ return ['Grade ' + S.rg, list([B('🔬 Natural Science', 'rst|nat'), B('📖 Social Science', 'rst|soc')])]; },
+  code(){
+    return ['🔑 Student Code', card('Enter your 4-digit student code to view your official Report Card from Firebase:') +
+      `<input id="code" inputmode="numeric" maxlength="4" placeholder="••••">` +
+      list([B('View Report Card', 'lookup', 'g')])];
+  },
+  res(){
+    if (S.loadingRes) return ['Report Card', skeletonHTML()];
+    if (!S.resCard) return ['Report Card', card('⚠️ No published result found for that code.')];
+    const rc = S.resCard;
+    const headTx = contrastText(rcTheme.primary);
+    const subjRows = rc.subjects && typeof rc.subjects === 'object' ? Object.entries(rc.subjects) : [];
+    return ['Report Card', `<div class="rc-card">
+      <div class="rc-head" style="background:${esc(rcTheme.primary)};color:${headTx};border-bottom:4px solid ${esc(rcTheme.accent)}">
+        <div style="font-weight:900;font-size:15px">${esc(SCHOOLS[school] || school)}</div>
+        <div style="font-size:11.5px;opacity:.9">Official Academic Report Card</div>
+      </div>
+      <div style="padding:10px 14px;background:#F1F5F9;font-size:12.5px;display:flex;justify-content:space-between">
+        <span><b>${esc(rc.full_name || rc.name || 'Student')}</b></span>
+        <span>${esc(rc.grade || '')} ${esc(rc.section || '')}</span>
+      </div>
+      <table class="rc-tbl">
+        <thead><tr><th>Subject</th><th>Score</th></tr></thead>
+        <tbody>${subjRows.map(([k, v]) => `<tr><td>${esc(k)}</td><td><b>${esc(v)}</b></td></tr>`).join('')}</tbody>
+      </table>
+      <div style="padding:10px 14px;display:flex;justify-content:space-between;font-size:12.5px">
+        <span><b>Average:</b> ${esc(rc.average ?? '—')}</span>
+        <span><b>Rank:</b> ${esc(rc.rank ?? '—')}</span>
+      </div>
+    </div>`];
+  },
+  account(){
+    const me = stats();
+    return ['👤 My Account', card(`<table>
+      <tr><td>🧑 Name</td><td>${esc(user.first_name)}</td></tr>
+      <tr><td>🏫 School</td><td>${esc(SCHOOLS[school] || school)}</td></tr>
+      <tr><td>✅ Correct Answers</td><td>${me.c}</td></tr>
+      <tr><td>📝 Quizzes Completed</td><td>${me.done}</td></tr>
+    </table>`) +
+    `<label>🏫 Switch Home School</label><button class="csel-btn" data-a="pick_school"><span>${esc(SCHOOLS[school] || school)}</span><span>▾</span></button>` +
+    list([
+      B('🏆 Leaderboard', 'nav|board', 'g'),
+      B('📜 Quiz History', 'nav|hist'),
+      B('🔍 Check Registration / Receipt by FAN', 'nav|fan')
+    ])];
+  },
+  board(){
+    if (!topBoard.length) return ['🏆 Leaderboard', card(fbStatus === 'offline' ? '⚪ Offline — connect to load live rankings.' : 'No rankings recorded yet.')];
+    return ['🏆 Leaderboard', card(`<table>${topBoard.map((x, i) => `<tr><td>${['🥇','🥈','🥉'][i] || (i+1)+'.'} ${esc(x.name || x.first_name)}</td><td>${x.correct || x.score || 0}</td></tr>`).join('')}</table>`)];
+  },
+  hist(){
+    if (!history_.length) return ['🕒 Quiz History', card('📭 No quiz history on this device yet.')];
+    return ['🕒 Quiz History', list(history_.slice(0, 12).map((r, i) => B(`${esc(r.label)}: ${r.score}/${r.total} (${r.pct}%)`, 'view|' + i, 'q'))) + list([B('🗑 Clear History', 'clear', 'r')])];
+  },
+  reg(){
+    return ['📝 Registration', card(`🏫 ${esc(SCHOOLS[school] || school)}\nRegister or check your application / receipt by 16-digit FAN.`) + list([
+      B('🆕 Start New Registration', 'nav|form', 'g'),
+      B('🔍 Check Status / Receipt by FAN', 'nav|fan')
+    ])];
+  },
+  form(){
+    const f = (id, l, x='', val='') => `<label for="${id}">${l}</label><input id="${id}" value="${esc(val)}" ${x}>`;
+    return ['New Registration', card(
+      `<label>📘 Grade</label><button class="csel-btn" data-a="pick_rg"><span>Grade ${esc(regForm.g)}</span><span>▾</span></button>` +
+      (+regForm.g >= 11 ? `<label>🔬 Stream</label><button class="csel-btn" data-a="pick_rs"><span>${esc(regForm.st)}</span><span>▾</span></button>` : '') +
+      f('fn', '👤 First Name', '', regForm.fn) +
+      f('ft', "Father's Name", '', regForm.ft) +
+      f('gf', "Grandfather's Name", '', regForm.gf) +
+      f('mn', "👩 Mother's Name", '', regForm.mn) +
+      `<label>⚧ Sex</label><button class="csel-btn" data-a="pick_sx"><span>${esc(regForm.sx || 'Select Sex')}</span><span>▾</span></button>` +
+      f('fan', '🪪 FAN Number (16 digits)', 'inputmode="numeric" maxlength="16"', regForm.fan) +
+      f('avg', '📊 Average (0–100)', 'type="number" inputmode="decimal"', regForm.avg)
+    ) + list([B(feeCfg.enabled ? 'Next: Payment →' : '✅ Submit Registration', feeCfg.enabled ? 'nav|pay' : 'submit_reg', 'g')])];
+  },
+  pay(){
+    const accts = feeCfg.accounts || [];
+    const sel = accts.find(a => a.label === regForm.method) || accts[0] || { label:'School Account', number:'Set by school admin', holder:'' };
+    return ['💳 Payment', card(`Registration Fee: <b>${feeCfg.amount} ETB</b>\nChoose a bank account, copy details, then paste your TX / SMS reference.`) +
+      (accts.length ? pairs(accts.map(a => B('🏦 ' + esc(a.label), 'pmpick|' + a.label, regForm.method === a.label ? '' : 'q'))) : '') +
+      card(`<b>${esc(sel.label)}</b>\nAccount: ${esc(sel.number)}${sel.holder?'\nHolder: '+esc(sel.holder):''}`) +
+      pairs([
+        B('📋 Copy Number', 'cpnum', 'q'),
+        B('📋 Copy Amount', 'cpamt', 'q')
+      ]) +
+      card(`<label for="txid">Transaction / SMS Reference</label><input id="txid" value="${esc(regForm.tx)}" placeholder="e.g. FT26... or Telebirr SMS">`) +
+      list([B('✅ I Have Paid & Submit', 'submit_reg', 'g')])];
+  },
+  fan(){
+    return ['🔍 Check by FAN', card(`<label for="fq">16-digit FAN Number</label><input id="fq" inputmode="numeric" maxlength="16">` + list([B('Check Status & Receipt', 'check_fan', 'g')])) + '<div id="fr"></div>'];
+  },
+  support(){
+    return ['💬 Support', card('Need help with quizzes, registration, or receipts? Message support directly:') +
+      list([`<a class="b g" href="https://t.me/${ADMIN}" target="_blank" rel="noopener">👤 Open Support Chat</a>`])];
+  },
+  about(){
+    return ['ℹ️ About FAF Quiz', card('FAF Quiz helps Grade 9–12 students practice subject quizzes, take timed entrance mocks, register, and view official school results in one calm cosmic interface.')];
+  }
+};
+
+function renderQuestion(z, isMock){
+  if (!z) return V.home();
+  const raw = z.qs[z.i], n = z.qs.length;
+  const qText = raw.question || raw.q || '';
+  const opts = raw.options || raw.o || [];
+  let h = (isMock ? `<div class="row"><span class="tag">⏳ <b id="timer">${fmt(Math.max(0, Math.ceil((z.end - Date.now())/1000)))}</b> left</span></div>` : '') +
+    `<div class="mut">📍 Question ${z.i+1} of ${n}</div><div class="bar"><span style="width:${(z.i+1)/n*100}%"></span></div>` +
+    card(`<h3>${esc(qText)}</h3>`, 'selectable-q') +
+    opts.map((o, k) => `<button class="opt ${z.a[z.i]===k?'on':''}" data-a="ans|${k}"><i>${L[k]||k+1}</i><span>${esc(o)}</span></button>`).join('');
+  const nav = [];
+  if (z.i) nav.push(B('⬅️ Prev', 'step|-1', 'q'));
+  if (z.i < n - 1) nav.push(B(z.a[z.i] == null ? 'Skip ➡️' : 'Next ➡️', 'step|1'));
+  if (isMock || z.i === n - 1) nav.push(B(isMock ? '✅ Submit' : '✅ Finish', 'finish', 'g'));
+  return [z.title, h + `<div class="row">${nav.join('')}</div>` + (isMock ? '' : list([B('❌ Cancel Quiz', 'cancel', 'r')]))];
+}
+function contrastText(hex){
+  const h = (hex || '#0F2A4A').replace('#','');
+  if (h.length !== 6) return '#FFFFFF';
+  const r = parseInt(h.slice(0,2),16), g = parseInt(h.slice(2,4),16), b = parseInt(h.slice(4,6),16);
+  return (0.299*r + 0.587*g + 0.114*b)/255 > 0.58 ? '#0F172A' : '#FFFFFF';
+}
+const cur = () => stack[stack.length - 1][0] === 'mq' ? mock : quiz;
+const shuffle = a => { a = [...a]; for (let i=a.length-1; i>0; i--) { const j = Math.random()*(i+1)|0; [a[i],a[j]] = [a[j],a[i]]; } return a; };
+
+function finish(timedOut){
+  const isMock = stack[stack.length - 1][0] === 'mq' || timedOut;
+  const z = isMock ? mock : quiz;
+  if (!z) return;
+  const items = z.qs.map((raw, i) => {
+    const opts = raw.options || raw.o || [];
+    const ansIdx = typeof raw.answer === 'number' ? raw.answer : (typeof raw.c === 'number' ? raw.c : "ABCDE".indexOf(String(raw.answer || 'A').toUpperCase()));
+    return { q:raw.question || raw.q || '', e:raw.explanation || raw.e || '', ok:z.a[i] === ansIdx, mine:z.a[i] == null ? 'No answer' : (opts[z.a[i]] || '—'), right:opts[ansIdx] || '—' };
+  });
+  const score = items.filter(x => x.ok).length;
+  const rec = { label:z.label, score, total:items.length, pct:Math.round(score/Math.max(1,items.length)*100), items, mock:isMock, note:timedOut ? "⌛ Time's up!" : '' };
+  const s = stats(); s.c += score; s.done++; s.t += Math.min(7200, Math.round((Date.now()-z.t)/1000)); store.set('stats', s);
+  history_.unshift(rec); history_ = history_.slice(0, 30); store.set('history', history_);
+  if (isMock) { mock = null; store.set('mock', null); } else quiz = null;
+  if (rec.pct >= 75 && typeof confetti === 'function') confetti({ particleCount:85, spread:70, colors:['#38BDF8','#818CF8','#10B981'] });
+  S.rec = rec; stack = [['home'],['summary']]; render();
+}
+
+/* ---------- ACTIONS ---------- */
+const A = {
+  tab: n => root(n),
+  nav: (...p) => go(...p),
+  bank: b => { S.bank = b; go('grade'); },
+  grade: g => { S.g = g; S.st = ''; go(+g > 10 ? 'stream' : 'subject'); },
+  stream: s => { S.st = s; go('subject'); },
+  sub: async c => {
+    S.sub = c; S.loadingUnits = true; go('unit');
+    S.units = await fetchUnits(S.bank || school, S.g, S.st, c);
+    S.loadingUnits = false; render();
+  },
+  upick: i => { S.uidx = +i; go('count'); },
+  start: n => {
+    const u = S.units[S.uidx];
+    const pool = shuffle(u.questions).slice(0, Math.min(+n, u.questions.length));
+    quiz = { qs:pool, i:0, a:{}, t:Date.now(), label:SUB[S.sub][0], title:`${sub(S.sub)} • G${S.g}` };
+    go('q');
+  },
+  custom: () => {
+    const n = +($('#cn').value || 0);
+    if (!(n >= 1 && Number.isInteger(n))) return toast('Enter a valid positive number.');
+    A.start(n);
+  },
+  ans: k => { cur().a[cur().i] = +k; if (mock) store.set('mock', mock); render(); },
+  step: d => { cur().i += +d; if (mock) store.set('mock', mock); render(); scrollTo(0, 0); },
+  finish: () => {
+    const z = cur(), left = z.qs.length - Object.keys(z.a).length;
+    ask(left ? `${left} unanswered question(s). Submit anyway?` : 'Submit your answers?', () => finish(false));
+  },
+  cancel: () => ask('Cancel this quiz?', () => { quiz = null; root('home'); }),
+  mpick: async c => {
+    toast('⏳ Loading mock exam...');
+    const units = await fetchUnits(school, '12', c === 'geo' || c === 'his' || c === 'eco' ? 'soc' : 'nat', c);
+    const qs = units.flatMap(u => u.questions);
+    if (!qs.length) return toast('No mock exams uploaded for this subject yet.');
+    ask(`Start ${SUB[c][0]} Mock? Timed, no pause.`, () => {
+      mock = { qs:shuffle(qs).slice(0, 30), i:0, a:{}, t:Date.now(), end:Date.now() + 1800000, label:SUB[c][0] + ' Mock', title:`⏱️ ${SUB[c][0]} Mock` };
+      store.set('mock', mock); go('mq');
+    });
+  },
+  rsem: sem => { S.rsem = sem; go('rgrade'); },
+  rgrade: g => { S.rg = g; S.rst = ''; go(+g > 10 ? 'rstream' : 'code'); },
+  rst: st => { S.rst = st; go('code'); },
+  lookup: async () => {
+    const code = ($('#code').value || '').trim();
+    if (!/^\d{4}$/.test(code)) return toast('Enter a valid 4-digit code.');
+    S.loadingRes = true; S.resCard = null; go('res');
+    const pref = schoolPrefix(school);
+    const cards = await fbGet(`${pref}/reg_config/rc_cards`).catch(() => null);
+    if (cards && typeof cards === 'object') {
+      const hit = Object.values(cards).find(x => x && String(x.code) === code);
+      if (hit) S.resCard = hit;
+    }
+    S.loadingRes = false; render();
+  },
+  pick_school: () => openPicker('Choose Home School', Object.entries(SCHOOLS), school, async k => {
+    school = k; store.set('school', school);
+    await loadSchoolMeta(school);
+    toast('School updated'); render();
+  }),
+  pick_rg: () => openPicker('Select Grade', [['9','Grade 9'],['10','Grade 10'],['11','Grade 11'],['12','Grade 12']], regForm.g, v => { syncRegInputs(); regForm.g = v; render(); }),
+  pick_rs: () => openPicker('Select Stream', [['Natural Science','Natural Science'],['Social Science','Social Science']], regForm.st, v => { syncRegInputs(); regForm.st = v; render(); }),
+  pick_sx: () => openPicker('Select Sex', [['Male','Male'],['Female','Female']], regForm.sx, v => { syncRegInputs(); regForm.sx = v; render(); }),
+  pmpick: lbl => { syncPayTx(); regForm.method = lbl; render(); },
+  cpnum: () => {
+    const accts = feeCfg.accounts || [];
+    const sel = accts.find(a => a.label === regForm.method) || accts[0];
+    copyText(sel ? sel.number : '', 'Account Number');
+  },
+  cpamt: () => copyText(String(feeCfg.amount), 'Amount'),
+  submit_reg: () => {
+    syncRegInputs(); syncPayTx();
+    if (!/^\d{16}$/.test(regForm.fan)) return toast('FAN Number must be exactly 16 digits.');
+    if (!regForm.fn || !regForm.ft || !regForm.mn) return toast('Fill Name, Father & Mother names.');
+    if (feeCfg.enabled && !regForm.tx) return toast('Enter your Transaction / SMS Reference.');
+    toast('Registration ready — connect Flask API to submit securely.');
+  },
+  check_fan: async () => {
+    const f = ($('#fq').value || '').replace(/\D/g, '');
+    if (f.length !== 16) return toast('Enter a 16-digit FAN Number.');
+    $('#fr').innerHTML = skeletonHTML();
+    const pref = schoolPrefix(school);
+    const regs = await fbGet(`${pref}/registrations`).catch(() => null);
+    let rec = null;
+    if (regs && typeof regs === 'object') {
+      rec = Object.values(regs).find(r => r && String(r.fan_number || '').replace(/\D/g, '') === f);
+    }
+    $('#fr').innerHTML = rec
+      ? card(`👤 ${esc(rec.full_name || '')}\n📌 Status: ${esc(rec.status || 'pending')}\n💳 Payment: ${esc(rec.payment_status || '—')}${rec.receipt_no ? '\n🧾 Receipt: ' + esc(rec.receipt_no) : ''}`, 'ok')
+      : card('No registration found for this FAN number.', 'no');
+  },
+  view: i => { S.rec = history_[i]; go('summary'); },
+  clear: () => ask('Delete all local quiz history?', () => { history_ = []; store.set('history', []); render(); })
+};
+
+function syncRegInputs(){
+  if ($('#fn')) regForm.fn = $('#fn').value.trim();
+  if ($('#ft')) regForm.ft = $('#ft').value.trim();
+  if ($('#gf')) regForm.gf = $('#gf').value.trim();
+  if ($('#mn')) regForm.mn = $('#mn').value.trim();
+  if ($('#fan')) regForm.fan = $('#fan').value.replace(/\D/g, '');
+  if ($('#avg')) regForm.avg = $('#avg').value.trim();
+}
+function syncPayTx(){
+  if ($('#txid')) regForm.tx = $('#txid').value.trim();
+}
+
+/* ---------- RENDER ---------- */
+function render(){
+  const [n, ...p] = stack[stack.length - 1];
+  const [t, h] = V[n](...p);
+  $('#title').textContent = t;
+  updateStatusSub();
+  renderHeaderLead();
+  renderProfileCard();
+  const app = $('#app');
+  app.style.animation = 'none'; app.offsetHeight; app.style.animation = '';
+  app.innerHTML = h;
+  if (typeof katex !== 'undefined') {
+    app.querySelectorAll('[data-tex]').forEach(el => {
+      try { katex.render(el.dataset.tex, el, { throwOnError:false, displayMode:true }); } catch(_){}
+    });
+  }
+  if (tg) { stack.length > 1 ? tg.BackButton.show() : tg.BackButton.hide(); }
+}
+
+/* ---------- CUSTOM CALCULATOR ---------- */
+let cBuf = '';
+$('#calcBtn').onclick = () => $('#calcSheet').classList.add('open');
+$('#calcClose').onclick = () => $('#calcSheet').classList.remove('open');
+$('#calcSheet').onclick = e => { if (e.target === $('#calcSheet')) $('#calcSheet').classList.remove('open'); };
+$('#calcGrid').onclick = e => {
+  const b = e.target.closest('[data-c]'); if (!b) return;
+  const k = b.dataset.c;
+  if (k === 'C') { cBuf = ''; $('#calcExpr').textContent = ''; $('#calcVal').textContent = '0'; return; }
+  if (k === 'DEL') { cBuf = cBuf.slice(0, -1); $('#calcExpr').textContent = cBuf; return; }
+  if (k === '=') {
+    try {
+      let ex = cBuf.replaceAll('pi', String(Math.PI))
+        .replace(/sin\(/g, 'Math.sin((Math.PI/180)*')
+        .replace(/cos\(/g, 'Math.cos((Math.PI/180)*')
+        .replace(/log\(/g, 'Math.log10(')
+        .replace(/sqrt\(/g, 'Math.sqrt(')
+        .replace(/\^/g, '**');
+      const op = (ex.match(/\(/g)||[]).length, cl = (ex.match(/\)/g)||[]).length;
+      if (op > cl) ex += ')'.repeat(op - cl);
+      const r = Function('"use strict";return(' + ex + ')')();
+      if (!Number.isFinite(r)) throw new Error();
+      $('#calcVal').textContent = Number(r.toFixed(6)).toString();
+    } catch(_) { $('#calcVal').textContent = 'Error'; }
+    return;
+  }
+  cBuf += (['sin','cos','log','sqrt'].includes(k) ? k + '(' : k);
+  $('#calcExpr').textContent = cBuf;
+};
+
+/* ---------- CUSTOM TRANSLATOR (EN / አማርኛ / العربية) ---------- */
+async function runTranslate(text, target){
+  const t = (text || '').trim();
+  if (!t) return toast('Enter or select text first.');
+  $('#trOut').textContent = '⏳ Translating...';
+  try {
+    const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(t.slice(0, 450))}&langpair=auto|${target}`;
+    const res = await fetch(url);
+    const data = await res.json();
+    const out = data && data.responseData && data.responseData.translatedText;
+    if (out) { $('#trOut').textContent = out; $('#trOut').dir = target === 'ar' ? 'rtl' : 'ltr'; }
+    else throw new Error('empty');
+  } catch(_) {
+    $('#trOut').textContent = '⚪ Offline — connect to the internet to translate.';
+  }
+}
+$('#trBtn').onclick = () => {
+  const sel = String(window.getSelection ? window.getSelection() : '').trim();
+  if (sel) $('#trInput').value = sel;
+  $('#trSheet').classList.add('open');
+};
+$('#trClose').onclick = () => $('#trSheet').classList.remove('open');
+$('#trSheet').onclick = e => { if (e.target === $('#trSheet')) $('#trSheet').classList.remove('open'); };
+$('#trSheet').addEventListener('click', e => {
+  const b = e.target.closest('[data-tl]');
+  if (b) runTranslate($('#trInput').value, b.dataset.tl);
+});
+
+/* Floating Selection Pill (Copy + Quick Translate) */
+document.addEventListener('selectionchange', () => {
+  const sel = String(window.getSelection ? window.getSelection() : '').trim();
+  $('#selBar').classList.toggle('show', sel.length >= 2);
+});
+$('#selCopy').onclick = () => {
+  const sel = String(window.getSelection ? window.getSelection() : '').trim();
+  if (sel) copyText(sel, 'selection');
+  $('#selBar').classList.remove('show');
+};
+['selAm|am','selAr|ar','selEn|en'].forEach(pair => {
+  const [id, lang] = pair.split('|');
+  $('#' + id).onclick = () => {
+    const sel = String(window.getSelection ? window.getSelection() : '').trim();
+    if (!sel) return;
+    $('#trInput').value = sel;
+    $('#selBar').classList.remove('show');
+    $('#trSheet').classList.add('open');
+    runTranslate(sel, lang);
+  };
+});
+
+/* Sheet Close & Global Click Router */
+$('#pClose').onclick = () => $('#pickSheet').classList.remove('open');
+$('#pickSheet').onclick = e => { if (e.target === $('#pickSheet')) $('#pickSheet').classList.remove('open'); };
+$('#confirmSheet').onclick = e => { if (e.target === $('#confirmSheet')) $('#confirmSheet').classList.remove('open'); };
+$('#themeBtn').onclick = () => {
+  const d = document.documentElement;
+  d.dataset.theme = d.dataset.theme === 'dark' ? 'light' : 'dark';
+  store.set('theme', d.dataset.theme);
+};
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-a]');
+  if (!el) return;
+  const [a, ...p] = el.dataset.a.split('|');
+  if (a === 'back') back();
+  else if (A[a]) A[a](...p);
+});
+setInterval(() => {
+  if (!mock) return;
+  const s = Math.ceil((mock.end - Date.now()) / 1000);
+  if (s <= 0) return finish(true);
+  const t = $('#timer'); if (t) t.textContent = fmt(s);
+}, 500);
+
+/* Restore Theme & Start */
+const savedTheme = store.get('theme', 'dark');
+document.documentElement.dataset.theme = savedTheme;
+render();
+syncFirebase();
+
+/* Telegram WebApp SDK */
+const sc = document.createElement('script');
+sc.src = 'https://telegram.org/js/telegram-web-app.js';
+sc.onload = () => {
+  const w = window.Telegram && Telegram.WebApp;
+  if (!w || !w.initData) return;
+  tg = w; tg.ready(); tg.expand();
+  if (tg.initDataUnsafe && tg.initDataUnsafe.user) user = tg.initDataUnsafe.user;
+  tg.BackButton.onClick(back);
+  render();
+};
+document.head.appendChild(sc);
+</script>
+</body>
+</html>
