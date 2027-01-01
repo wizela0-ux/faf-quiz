@@ -609,6 +609,7 @@ let botAvatarUrl = store.get('bot_avatar', '');
 let fbStatus = 'connecting';
 let SCHOOLS = store.get('schools_cache', { worabe:'Worabe High School' });
 let school = store.get('school', 'worabe');
+let regCfg = { open: false, year_title: '', prev_results_open: false, prev_results_year: '' };
 let feeCfg = { enabled:false, amount:500, accounts:[] };
 let rcTheme = { primary:'#0F2A4A', accent:'#C9A227' };
 let topBoard = [];
@@ -675,10 +676,22 @@ async function fbGet(path){
 async function loadSchoolMeta(sid){
   try {
     const pref = schoolPrefix(sid);
-    const [fc, rc] = await Promise.all([
+    const [regc, fc, rc] = await Promise.all([
+      fbGet(`${pref}/reg_config`).catch(() => null),
       fbGet(`${pref}/reg_fee_config`).catch(() => null),
       fbGet(`${pref}/reg_config/rc_settings`).catch(() => null)
     ]);
+    if (regc && typeof regc === 'object') {
+      regCfg = {
+        open: !!regc.open,
+        year_title: String(regc.year_title || '').trim(),
+        prev_results_open: !!regc.prev_results_open,
+        prev_results_year: String(regc.prev_results_year || '').trim()
+      };
+      store.set('reg_cfg_cache_' + sid, regCfg);
+    } else {
+      regCfg = store.get('reg_cfg_cache_' + sid, { open: false, year_title: '', prev_results_open: false, prev_results_year: '' });
+    }
     if (fc && typeof fc === 'object') {
       feeCfg = {
         enabled: !!fc.enabled,
@@ -692,6 +705,7 @@ async function loadSchoolMeta(sid){
         accent: rc.theme_accent || '#C9A227'
       };
     }
+    if (stack.length && stack[stack.length - 1][0] === 'home') render();
   } catch(_){}
 }
 function syncBotAvatar(){
@@ -793,24 +807,61 @@ function back(){ if (stack.length > 1) stack.pop(); render(); }
 function root(n){ stack = [['home']]; if (n !== 'home') stack.push([n]); render(); }
 
 /* ---------- LOAD REAL UNITS / QUESTIONS FROM FIREBASE ---------- */
+function quizSubjectPath(sid, g, st, subj){
+  const pref = schoolPrefix(sid);
+  const gs = String(g);
+  if ((gs === '11' || gs === '12') && (subj === 'math' || subj === 'eng')) {
+    return `${pref}/quiz_bank/grade_${gs}/common/${subj}`;
+  }
+  if ((gs === '11' || gs === '12') && (st === 'nat' || st === 'soc')) {
+    return `${pref}/quiz_bank/grade_${gs}/${st}/${subj}`;
+  }
+  return `${pref}/quiz_bank/grade_${gs}/${subj}`;
+}
+function _numSort(k){
+  const d = String(k || '').replace(/\D+/g, '');
+  return d ? parseInt(d, 10) : 999999;
+}
+async function _loadSchoolUnits(sid, g, st, subj){
+  const base = quizSubjectPath(sid, g, st, subj);
+  const data = await fbGet(`${base}/units`).catch(() => null);
+  const out = [];
+  if (!data || typeof data !== 'object') return out;
+  const keys = Object.keys(data).sort((a, b) => (_numSort(a) - _numSort(b)) || a.localeCompare(b));
+  for (const uk of keys) {
+    const uv = data[uk];
+    if (!uv || typeof uv !== 'object') continue;
+    // Match bot: only show released units to students
+    if (uv.released === false) continue;
+    const qsRaw = uv.questions || {};
+    let qs = [];
+    if (Array.isArray(qsRaw)) {
+      qs = qsRaw.filter(q => q && typeof q === 'object' && (q.question || q.q));
+    } else if (qsRaw && typeof qsRaw === 'object') {
+      const qKeys = Object.keys(qsRaw).sort((a, b) => (_numSort(a) - _numSort(b)) || a.localeCompare(b));
+      qs = qKeys.map(k => qsRaw[k]).filter(q => q && typeof q === 'object' && (q.question || q.q));
+    }
+    if (qs.length) {
+      out.push({
+        key: `${sid}:${uk}`,
+        schoolId: sid,
+        title: (uv.title || uk.replace(/_/g, ' ')) + (Object.keys(SCHOOLS).length > 1 ? ` • ${SCHOOLS[sid] || sid}` : ''),
+        questions: qs
+      });
+    }
+  }
+  return out;
+}
 async function fetchUnits(bankId, g, st, subj){
   const cacheKey = `${bankId}|${g}|${st}|${subj}`;
   if (unitsCache[cacheKey]) return unitsCache[cacheKey];
-  const gPath = +g >= 11 ? `grade_${g}/${st}` : `grade_${g}`;
-  const path = bankId === 'all'
-    ? `/quizzes/${gPath}/${subj}`
-    : `${schoolPrefix(bankId)}/quizzes/${gPath}/${subj}`;
-  const data = await fbGet(path).catch(() => null);
-  const listOut = [];
-  if (data && typeof data === 'object') {
-    for (const [uk, uv] of Object.entries(data)) {
-      if (!uv || typeof uv !== 'object') continue;
-      const qsRaw = uv.questions || uv;
-      const qs = Array.isArray(qsRaw)
-        ? qsRaw.filter(Boolean)
-        : Object.values(qsRaw).filter(q => q && typeof q === 'object' && (q.question || q.q));
-      if (qs.length) listOut.push({ key:uk, title:uv.title || uk.replace(/_/g, ' '), questions:qs });
-    }
+  let listOut = [];
+  if (bankId === 'all') {
+    const sids = Object.keys(SCHOOLS);
+    const results = await Promise.all(sids.map(sid => _loadSchoolUnits(sid, g, st, subj)));
+    listOut = results.flat();
+  } else {
+    listOut = await _loadSchoolUnits(bankId, g, st, subj);
   }
   unitsCache[cacheKey] = listOut;
   return listOut;
@@ -834,7 +885,7 @@ const V = {
     h += '<div class="menu-grid">';
     h += tile('📚', 'Quiz', 'Practice by unit', 'tab|quiz', 't-indigo');
     h += tile('⏱️', 'Entrance Mock', 'Timed exam', 'nav|mock', '');
-    h += tile('📝', 'Registration', 'School & fee form', 'nav|reg', 't-green');
+    if (regCfg.open) h += tile('📝', 'Registration', regCfg.year_title || 'School & fee form', 'nav|reg', 't-green');
     h += tile('📊', 'Result', 'Scores & ranking', 'tab|result', 't-green');
     h += tile('👤', 'My Account', 'Profile & ID', 'tab|account', '');
     h += tile('💬', 'Support', 'Help & contact', 'nav|support', 't-indigo');
@@ -1121,7 +1172,7 @@ const A = {
     if (f.length !== 16) return toast('Enter a 16-digit FAN Number.');
     $('#fr').innerHTML = skeletonHTML();
     const pref = schoolPrefix(school);
-    const regs = await fbGet(`${pref}/registrations`).catch(() => null);
+    const regs = await fbGet(`${pref}/registrations/records`).catch(() => null);
     let rec = null;
     if (regs && typeof regs === 'object') {
       rec = Object.values(regs).find(r => r && String(r.fan_number || '').replace(/\D/g, '') === f);
