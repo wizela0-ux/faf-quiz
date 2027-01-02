@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
 <style>
 :root{
   --bg-deep:#030712;
@@ -399,6 +400,32 @@ td+td{text-align:right;font-weight:700;color:var(--blue-light)}
 #toast.show{transform:translateX(-50%) translateY(0);opacity:1}
 .tagline{text-align:center;margin-top:20px;font-size:11px;color:var(--mut);opacity:.82}
 
+/* Registration Photo Upload, Validation & QR Flow */
+.up-box{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+  border:1.8px dashed var(--line-bright);border-radius:18px;padding:22px 14px;
+  background:var(--soft);color:var(--tx);cursor:pointer;text-align:center;margin:6px 0 12px;
+  transition:border-color .18s,background .18s;
+}
+.up-box:hover{background:rgba(56,189,248,0.18)}
+.up-box input[type=file]{display:none}
+.up-prev{width:100%;max-height:200px;object-fit:contain;border-radius:14px;border:1px solid var(--line);margin:6px 0 10px;background:rgba(2,6,23,0.45)}
+.err-txt{color:#FB7185;font-size:11.5px;font-weight:700;margin:-6px 0 8px 2px;display:block}
+input.invalid,.csel-btn.invalid{border-color:#F43F5E!important;box-shadow:0 0 0 3px rgba(244,63,94,0.18)!important}
+.qr-badge{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:99px;font-size:12px;font-weight:800;margin-bottom:8px}
+.qr-badge.pass{background:rgba(16,185,129,0.2);border:1px solid rgba(52,211,153,0.48);color:#6EE7B7}
+.qr-badge.fail{background:rgba(244,63,94,0.2);border:1px solid rgba(251,113,133,0.48);color:#FDA4AF}
+.spin-ring{
+  width:42px;height:42px;border-radius:50%;margin:8px auto 12px;
+  border:3.5px solid rgba(125,211,252,0.2);border-top-color:var(--blue-light);
+  animation:spin .75s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.summary-row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.summary-row:last-child{border-bottom:0}
+.summary-row span{color:var(--mut)}
+.summary-row b{text-align:right;color:var(--tx)}
+
 /* Report Card Preview */
 .rc-card{border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#F8FAFC;color:#0F172A}
 .rc-head{padding:14px;text-align:center}
@@ -550,7 +577,7 @@ td+td{text-align:right;font-weight:700;color:var(--blue-light)}
 /* ---------- CONFIG (Connected to FAF Quiz Firebase RTDB) ---------- */
 const FB_URL = 'https://faf-quiz-default-rtdb.firebaseio.com';
 // Optional Flask API base when deployed alongside faf_quiz_bot.py (for Bot Avatar sync & secured API)
-const BOT_API_BASE = 'https://fafelaai-ju19.onrender.com';
+const BOT_API_BASE = 'https://faf-test.onrender.com';
 const SUB = {
   eng:['English','📖'],math:['Maths','📐'],eco:['Economics','💹'],geo:['Geography','🌍'],
   phy:['Physics','⚛️'],bio:['Biology','🧬'],chem:['Chemistry','🧪'],cit:['Citizenship','⚖️'],
@@ -617,7 +644,14 @@ let unitsCache = {};
 let history_ = store.get('history', []);
 let seen = store.get('seen', {});
 let quiz = null, mock = store.get('mock', null);
-let regForm = { g:'12', st:'Natural Science', fn:'', ft:'', gf:'', mn:'', sx:'', fan:'', avg:'', method:'', tx:'' };
+let regForm = {
+  mode:'manual', g:'12', st:'Natural Science',
+  fn:'', ft:'', gf:'', mn:'', sx:'', phone:'', fan:'', avg:'',
+  rcCode:'', qrData:null, qrScanning:false, qrError:'',
+  cardPhoto:'', cardPhotoName:'', clearPhoto:'', clearPhotoName:'',
+  feePhoto:'', feePhotoName:'', method:'', tx:''
+};
+let regErrs = {};
 let S = {}, stack = [['home']];
 
 function toast(msg){
@@ -1003,37 +1037,123 @@ const V = {
     return ['🕒 Quiz History', list(history_.slice(0, 12).map((r, i) => B(`${esc(r.label)}: ${r.score}/${r.total} (${r.pct}%)`, 'view|' + i, 'q'))) + list([B('🗑 Clear History', 'clear', 'r')])];
   },
   reg(){
-    return ['📝 Registration', card(`🏫 ${esc(SCHOOLS[school] || school)}\nRegister or check your application / receipt by 16-digit FAN.`) + list([
-      B('🆕 Start New Registration', 'nav|form', 'g'),
+    const sch = SCHOOLS[school] || school;
+    const yr = regCfg.year_title ? `\n📅 ${regCfg.year_title}` : '';
+    if (!regCfg.open) {
+      return ['📝 Registration', card(`🏫 ${esc(sch)}${esc(yr)}\n\n🔒 Registration is currently closed by the school administration. You can still check your previous registration or receipt by 16-digit FAN.`) + list([
+        B('🔍 Check Status / Receipt by FAN', 'nav|fan')
+      ])];
+    }
+    return ['📝 Registration', card(`🏫 ${esc(sch)}${esc(yr)}\nRegister for the new academic year or check your application / receipt by 16-digit FAN.`) + list([
+      B('🆕 Start New Registration', 'nav|regmethod', 'g'),
       B('🔍 Check Status / Receipt by FAN', 'nav|fan')
     ])];
   },
+  regmethod(){
+    const sch = SCHOOLS[school] || school;
+    return ['Choose Method', card(`📝 <b>Student Registration</b>\n🏫 ${esc(sch)}\n\nChoose how you want to register:`) + list([
+      B('🪪 Register with Report Card (QR)', 'reg_qr_pick', 'g'),
+      B('🆕 New / Transfer Student', 'reg_manual_pick')
+    ])];
+  },
+  regqr(){
+    if (regForm.qrScanning) {
+      return ['Scanning Report Card', card(`<div style="text-align:center;padding:12px 4px"><div class="spin-ring"></div><b>Reading QR code & verifying...</b><div class="mut" style="margin-top:6px">Checking your official school record</div></div>`) + skeletonHTML()];
+    }
+    const prev = regForm.cardPhoto
+      ? `<img class="up-prev" src="${regForm.cardPhoto}" alt="Report Card">`
+      : '';
+    const err = regForm.qrError
+      ? card(`⚠️ ${esc(regForm.qrError)}\n\nYou can enter your <b>RC-XXXX-XXXX</b> code below, or continue manually for Admin Group Review.`)
+      : '';
+    return ['🪪 Report Card (QR)', card(
+      `Upload or take a clear photo of your official Report Card showing the QR code.` +
+      `<label class="up-box" for="cardPhotoInp"><input id="cardPhotoInp" type="file" accept="image/*"><span style="font-size:28px">📸</span><b>${regForm.cardPhoto ? 'Change Report Card Photo' : 'Tap to Upload Report Card Photo'}</b><span class="mut">${regForm.cardPhotoName ? esc(regForm.cardPhotoName) : 'JPG / PNG photo'}</span></label>` +
+      prev
+    ) + err + card(
+      `<label for="rcCodeInp">Or enter Verification Code (optional)</label>` +
+      `<input id="rcCodeInp" value="${esc(regForm.rcCode)}" placeholder="RC-XXXX-XXXX" autocapitalize="characters">` +
+      list([B('🔍 Verify Code', 'verify_rc_code')])
+    ) + (regForm.cardPhoto ? list([B('➡️ Continue Manually (Admin Review)', 'reg_manual_from_qr', 'g')]) : '')];
+  },
+  regqr_next(){
+    const q = regForm.qrData;
+    if (!q) return V.regqr();
+    const pass = !!q.passed;
+    const fErr = k => regErrs[k] ? `<span class="err-txt">${esc(regErrs[k])}</span>` : '';
+    return ['✅ Verified Report Card', card(
+      `<div class="qr-badge ${pass ? 'pass' : 'fail'}">${pass ? '✅ PROMOTED / PASS' : '❌ NOT PROMOTED'}</div>` +
+      `<div class="summary-row"><span>Student</span><b>${esc(q.full_name || '—')}</b></div>` +
+      `<div class="summary-row"><span>School</span><b>${esc(q.school_name || SCHOOLS[school] || school)}</b></div>` +
+      `<div class="summary-row"><span>Grade / Section</span><b>Grade ${esc(q.grade || '—')} — ${esc(q.section || '—')}</b></div>` +
+      `<div class="summary-row"><span>Overall Average</span><b>${q.overall_average != null ? Number(q.overall_average).toFixed(2) + '%' : '—'}</b></div>` +
+      `<div class="summary-row"><span>Verification ID</span><b>${esc(regForm.rcCode)}</b></div>`
+    ) + card(
+      `<b>Next Step — Complete Required Info</b>\n` +
+      `<label for="fan">🪪 National ID — FAN Number (16 digits)</label><input id="fan" class="${regErrs.fan?'invalid':''}" inputmode="numeric" maxlength="16" placeholder="16 digits" value="${esc(regForm.fan)}">${fErr('fan')}` +
+      `<label for="phone">📱 Phone Number</label><input id="phone" class="${regErrs.phone?'invalid':''}" inputmode="tel" maxlength="13" placeholder="09XXXXXXXX or 07XXXXXXXX" value="${esc(regForm.phone)}">${fErr('phone')}` +
+      `<label>📄 Clearance Photo (optional / if requested)</label>` +
+      `<label class="up-box" for="clearPhotoInp" style="padding:14px"><input id="clearPhotoInp" type="file" accept="image/*"><span>${regForm.clearPhoto ? '✅ ' + esc(regForm.clearPhotoName || 'Photo attached') : '📎 Tap to attach Clearance Photo'}</span></label>`
+    ) + list([B(feeCfg.enabled ? 'Next: Payment →' : '✅ Confirm & Submit', 'validate_qr_next', 'g')])];
+  },
   form(){
-    const f = (id, l, x='', val='') => `<label for="${id}">${l}</label><input id="${id}" value="${esc(val)}" ${x}>`;
-    return ['New Registration', card(
+    const fErr = k => regErrs[k] ? `<span class="err-txt">${esc(regErrs[k])}</span>` : '';
+    const f = (id, l, x='', val='') =>
+      `<label for="${id}">${l}</label><input id="${id}" class="${regErrs[id]?'invalid':''}" value="${esc(val)}" ${x}>${fErr(id)}`;
+    const qrAttachNote = regForm.cardPhoto
+      ? card(`📎 Report Card photo attached (${esc(regForm.cardPhotoName || 'image')}) — will be included for Admin Group Review.`)
+      : '';
+    return ['🆕 New / Transfer Form', qrAttachNote + card(
       `<label>📘 Grade</label><button class="csel-btn" data-a="pick_rg"><span>Grade ${esc(regForm.g)}</span><span>▾</span></button>` +
       (+regForm.g >= 11 ? `<label>🔬 Stream</label><button class="csel-btn" data-a="pick_rs"><span>${esc(regForm.st)}</span><span>▾</span></button>` : '') +
-      f('fn', '👤 First Name', '', regForm.fn) +
-      f('ft', "Father's Name", '', regForm.ft) +
-      f('gf', "Grandfather's Name", '', regForm.gf) +
-      f('mn', "👩 Mother's Name", '', regForm.mn) +
-      `<label>⚧ Sex</label><button class="csel-btn" data-a="pick_sx"><span>${esc(regForm.sx || 'Select Sex')}</span><span>▾</span></button>` +
-      f('fan', '🪪 FAN Number (16 digits)', 'inputmode="numeric" maxlength="16"', regForm.fan) +
-      f('avg', '📊 Average (0–100)', 'type="number" inputmode="decimal"', regForm.avg)
-    ) + list([B(feeCfg.enabled ? 'Next: Payment →' : '✅ Submit Registration', feeCfg.enabled ? 'nav|pay' : 'submit_reg', 'g')])];
+      f('fn', '👤 First Name *', 'placeholder="e.g. Eliyas"', regForm.fn) +
+      f('ft', "Father's Name *", 'placeholder="e.g. Nuri"', regForm.ft) +
+      f('gf', "Grandfather's Name *", '', regForm.gf) +
+      f('mn', "👩 Mother's Name *", '', regForm.mn) +
+      `<label>⚧ Sex *</label><button class="csel-btn ${regErrs.sx?'invalid':''}" data-a="pick_sx"><span>${esc(regForm.sx || 'Select Sex')}</span><span>▾</span></button>${fErr('sx')}` +
+      f('phone', '📱 Student Phone *', 'inputmode="tel" maxlength="13" placeholder="09XXXXXXXX or 07XXXXXXXX"', regForm.phone) +
+      f('fan', '🪪 FAN Number (16 digits) *', 'inputmode="numeric" maxlength="16" placeholder="16 digits"', regForm.fan) +
+      f('avg', '📊 Previous Average (0–100) *', 'type="number" inputmode="decimal" step="0.01" placeholder="e.g. 84.5"', regForm.avg) +
+      `<label>📎 Transcript / Report Card Photo (optional)</label>` +
+      `<label class="up-box" for="cardPhotoInp2" style="padding:14px"><input id="cardPhotoInp2" type="file" accept="image/*"><span>${regForm.cardPhoto ? '✅ ' + esc(regForm.cardPhotoName || 'Photo attached') : '📸 Tap to attach Photo'}</span></label>`
+    ) + list([B(feeCfg.enabled ? 'Next: Payment →' : '✅ Review & Submit', 'validate_form_next', 'g')])];
   },
   pay(){
     const accts = feeCfg.accounts || [];
     const sel = accts.find(a => a.label === regForm.method) || accts[0] || { label:'School Account', number:'Set by school admin', holder:'' };
-    return ['💳 Payment', card(`Registration Fee: <b>${feeCfg.amount} ETB</b>\nChoose a bank account, copy details, then paste your TX / SMS reference.`) +
+    return ['💳 Payment', card(`Registration Fee: <b>${feeCfg.amount} ETB</b>\nChoose a bank account, copy details, then paste your TX / SMS reference or upload your payment screenshot.`) +
       (accts.length ? pairs(accts.map(a => B('🏦 ' + esc(a.label), 'pmpick|' + a.label, regForm.method === a.label ? '' : 'q'))) : '') +
       card(`<b>${esc(sel.label)}</b>\nAccount: ${esc(sel.number)}${sel.holder?'\nHolder: '+esc(sel.holder):''}`) +
       pairs([
         B('📋 Copy Number', 'cpnum', 'q'),
         B('📋 Copy Amount', 'cpamt', 'q')
       ]) +
-      card(`<label for="txid">Transaction / SMS Reference</label><input id="txid" value="${esc(regForm.tx)}" placeholder="e.g. FT26... or Telebirr SMS">`) +
+      card(
+        `<label for="txid">Transaction / SMS Reference</label><input id="txid" value="${esc(regForm.tx)}" placeholder="e.g. FT26... or Telebirr SMS">` +
+        `<label>📎 Payment Screenshot (optional)</label>` +
+        `<label class="up-box" for="feePhotoInp" style="padding:14px"><input id="feePhotoInp" type="file" accept="image/*"><span>${regForm.feePhoto ? '✅ ' + esc(regForm.feePhotoName || 'Screenshot attached') : '📸 Tap to upload Screenshot'}</span></label>` +
+        (regErrs.tx ? `<span class="err-txt">${esc(regErrs.tx)}</span>` : '')
+      ) +
       list([B('✅ I Have Paid & Submit', 'submit_reg', 'g')])];
+  },
+  regdone(){
+    const fullName = regForm.qrData
+      ? (regForm.qrData.full_name || 'Student')
+      : [regForm.fn, regForm.ft, regForm.gf].filter(Boolean).join(' ');
+    const gradeTxt = regForm.qrData ? `Grade ${regForm.qrData.grade} — ${regForm.qrData.section}` : `Grade ${regForm.g}${+regForm.g >= 11 ? ' • ' + regForm.st : ''}`;
+    return ['✅ Registration Ready', card(
+      `🎉 <b>Application Prepared!</b>\n🏫 ${esc(SCHOOLS[school] || school)}\n\n` +
+      `<div class="summary-row"><span>Method</span><b>${regForm.mode === 'qr' ? 'Report Card QR' : 'New / Transfer'}</b></div>` +
+      `<div class="summary-row"><span>Student</span><b>${esc(fullName)}</b></div>` +
+      `<div class="summary-row"><span>Grade</span><b>${esc(gradeTxt)}</b></div>` +
+      `<div class="summary-row"><span>Phone</span><b>${esc(regForm.phone || '—')}</b></div>` +
+      `<div class="summary-row"><span>FAN</span><b>${esc(regForm.fan)}</b></div>` +
+      (feeCfg.enabled ? `<div class="summary-row"><span>Fee / Ref</span><b>${feeCfg.amount} ETB • ${esc(regForm.tx || 'Screenshot attached')}</b></div>` : '') +
+      `<div class="mut" style="margin-top:10px">Note: Final database write & official receipt generation run through the secured bot server.</div>`
+    ) + list([
+      B('🔍 Check Status by FAN', 'nav|fan'),
+      B('🏠 Back to Home', 'tab|home', 'g')
+    ])];
   },
   fan(){
     return ['🔍 Check by FAN', card(`<label for="fq">16-digit FAN Number</label><input id="fq" inputmode="numeric" maxlength="16">` + list([B('Check Status & Receipt', 'check_fan', 'g')])) + '<div id="fr"></div>'];
@@ -1160,12 +1280,100 @@ const A = {
     copyText(sel ? sel.number : '', 'Account Number');
   },
   cpamt: () => copyText(String(feeCfg.amount), 'Amount'),
+  reg_qr_pick: () => { regForm.mode = 'qr'; regForm.qrError = ''; regErrs = {}; go('regqr'); },
+  reg_manual_pick: () => { regForm.mode = 'manual'; regForm.qrData = null; regErrs = {}; go('form'); },
+  reg_manual_from_qr: () => { regForm.mode = 'manual'; regErrs = {}; go('form'); },
+  verify_rc_code: async () => {
+    const inp = $('#rcCodeInp');
+    const raw = (inp ? inp.value : regForm.rcCode).trim().toUpperCase();
+    if (!raw || !raw.startsWith('RC-')) {
+      regForm.qrError = 'Please enter a valid code starting with RC- (e.g. RC-XXXX-XXXX).';
+      return render();
+    }
+    regForm.rcCode = raw;
+    regForm.qrError = '';
+    regForm.qrScanning = true;
+    render();
+    try {
+      const vrec = await fbGet('/rc_verify_index/' + encodeURIComponent(raw)).catch(() => null);
+      regForm.qrScanning = false;
+      if (vrec && typeof vrec === 'object') {
+        regForm.qrData = vrec;
+        regForm.g = String(vrec.grade || regForm.g);
+        regErrs = {};
+        go('regqr_next');
+      } else {
+        regForm.qrError = `Code ${raw} was not found in the official school database.`;
+        render();
+      }
+    } catch(_) {
+      regForm.qrScanning = false;
+      regForm.qrError = 'Could not verify code right now. Check your connection and try again.';
+      render();
+    }
+  },
+  validate_qr_next: () => {
+    const fanEl = $('#fan'), phEl = $('#phone');
+    if (fanEl) regForm.fan = fanEl.value.replace(/\D+/g, '').slice(0, 16);
+    if (phEl) regForm.phone = phEl.value.trim();
+    regErrs = {};
+    if (regForm.fan.length !== 16) regErrs.fan = 'FAN must be exactly 16 digits.';
+    if (!/^(\+251|0)?[79]\d{8}$/.test(regForm.phone.replace(/\s+/g, ''))) regErrs.phone = 'Enter a valid Ethiopian phone (09... or 07...).';
+    if (Object.keys(regErrs).length) { render(); toast('Please fix the highlighted fields.'); return; }
+    if (feeCfg.enabled) go('pay'); else A.submit_reg();
+  },
+  validate_form_next: () => {
+    ['fn','ft','gf','mn','phone','fan','avg'].forEach(k => {
+      const el = $('#' + k);
+      if (el) regForm[k] = el.value.trim();
+    });
+    regForm.fan = regForm.fan.replace(/\D+/g, '').slice(0, 16);
+    regErrs = {};
+    if (regForm.fn.length < 2) regErrs.fn = 'First name is required.';
+    if (regForm.ft.length < 2) regErrs.ft = "Father's name is required.";
+    if (regForm.gf.length < 2) regErrs.gf = "Grandfather's name is required.";
+    if (regForm.mn.length < 2) regErrs.mn = "Mother's name is required.";
+    if (!regForm.sx) regErrs.sx = 'Please select sex.';
+    if (!/^(\+251|0)?[79]\d{8}$/.test(regForm.phone.replace(/\s+/g, ''))) regErrs.phone = 'Enter a valid Ethiopian phone (09... or 07...).';
+    if (regForm.fan.length !== 16) regErrs.fan = 'FAN must be exactly 16 digits.';
+    const av = parseFloat(regForm.avg);
+    if (!Number.isFinite(av) || av < 0 || av > 100) regErrs.avg = 'Average must be between 0 and 100.';
+    if (Object.keys(regErrs).length) { render(); toast('Please fix the highlighted fields.'); return; }
+    if (feeCfg.enabled) go('pay'); else A.submit_reg();
+  },
   submit_reg: () => {
-    syncRegInputs(); syncPayTx();
-    if (!/^\d{16}$/.test(regForm.fan)) return toast('FAN Number must be exactly 16 digits.');
-    if (!regForm.fn || !regForm.ft || !regForm.mn) return toast('Fill Name, Father & Mother names.');
-    if (feeCfg.enabled && !regForm.tx) return toast('Enter your Transaction / SMS Reference.');
-    toast('Registration ready — connect Flask API to submit securely.');
+    if (feeCfg.enabled) {
+      const txEl = $('#txid');
+      if (txEl) regForm.tx = txEl.value.trim();
+      regErrs = {};
+      if (!regForm.tx && !regForm.feePhoto) {
+        regErrs.tx = 'Paste your TX / SMS reference or upload a payment screenshot.';
+        render();
+        return toast('Add payment reference or screenshot.');
+      }
+    }
+    const payload = {
+      type: 'faf_registration',
+      school_id: school,
+      mode: regForm.mode,
+      grade: regForm.g,
+      stream: regForm.st,
+      rc_code: regForm.rcCode,
+      full_name: regForm.qrData ? regForm.qrData.full_name : [regForm.fn, regForm.ft, regForm.gf].filter(Boolean).join(' '),
+      mother_name: regForm.mn,
+      sex: regForm.sx,
+      phone: regForm.phone,
+      fan: regForm.fan,
+      average: regForm.qrData ? regForm.qrData.overall_average : regForm.avg,
+      payment_method: regForm.method,
+      tx_ref: regForm.tx
+    };
+    store.set('last_reg_draft', payload);
+    if (tg && typeof tg.sendData === 'function') {
+      try { tg.sendData(JSON.stringify(payload)); } catch(_){}
+    }
+    toast('Application ready!');
+    go('regdone');
   },
   check_fan: async () => {
     const f = ($('#fq').value || '').replace(/\D/g, '');
@@ -1402,6 +1610,70 @@ $('#themeBtn').onclick = () => {
   d.dataset.theme = d.dataset.theme === 'dark' ? 'light' : 'dark';
   store.set('theme', d.dataset.theme);
 };
+function _scanQrFromDataUrl(dataUrl){
+  return new Promise(resolve => {
+    if (typeof jsQR === 'undefined') return resolve('');
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const maxW = 1000;
+        const scale = img.width > maxW ? (maxW / img.width) : 1;
+        const cv = document.createElement('canvas');
+        cv.width = Math.max(1, Math.round(img.width * scale));
+        cv.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = cv.getContext('2d');
+        ctx.drawImage(img, 0, 0, cv.width, cv.height);
+        const id = ctx.getImageData(0, 0, cv.width, cv.height);
+        const code = jsQR(id.data, id.width, id.height);
+        resolve(code && code.data ? String(code.data) : '');
+      } catch(_) { resolve(''); }
+    };
+    img.onerror = () => resolve('');
+    img.src = dataUrl;
+  });
+}
+document.addEventListener('change', async e => {
+  const inp = e.target;
+  if (!inp || inp.type !== 'file' || !inp.files || !inp.files[0]) return;
+  const file = inp.files[0];
+  const reader = new FileReader();
+  reader.onload = async () => {
+    const dataUrl = String(reader.result || '');
+    if (inp.id === 'cardPhotoInp') {
+      regForm.cardPhoto = dataUrl;
+      regForm.cardPhotoName = file.name;
+      regForm.qrError = '';
+      regForm.qrScanning = true;
+      render();
+      const decoded = await _scanQrFromDataUrl(dataUrl);
+      let tok = '';
+      if (decoded.includes('start=rc_')) tok = decoded.split('start=rc_')[1].trim().toUpperCase();
+      else if (decoded.toUpperCase().startsWith('RC-')) tok = decoded.trim().toUpperCase();
+      if (tok) {
+        regForm.rcCode = tok;
+        const vrec = await fbGet('/rc_verify_index/' + encodeURIComponent(tok)).catch(() => null);
+        regForm.qrScanning = false;
+        if (vrec && typeof vrec === 'object') {
+          regForm.qrData = vrec;
+          regForm.g = String(vrec.grade || regForm.g);
+          regErrs = {};
+          go('regqr_next');
+          return;
+        }
+      }
+      regForm.qrScanning = false;
+      regForm.qrError = 'Could not auto-read a verified QR code from this photo.';
+      render();
+    } else if (inp.id === 'cardPhotoInp2') {
+      regForm.cardPhoto = dataUrl; regForm.cardPhotoName = file.name; render();
+    } else if (inp.id === 'clearPhotoInp') {
+      regForm.clearPhoto = dataUrl; regForm.clearPhotoName = file.name; render();
+    } else if (inp.id === 'feePhotoInp') {
+      regForm.feePhoto = dataUrl; regForm.feePhotoName = file.name; render();
+    }
+  };
+  reader.readAsDataURL(file);
+});
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-a]');
   if (!el) return;
